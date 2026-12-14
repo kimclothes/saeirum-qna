@@ -403,8 +403,19 @@ body.presenter {
   animation: wordPulse 0.5s ease;
 }
 
+.cloud-word.is-multiline {
+  white-space: pre-line;
+  align-items: center;
+  text-align: center;
+  line-height: 1.08;
+}
+
 .cw-text {
   display: inline-block;
+}
+
+.cloud-word.is-multiline .cw-text {
+  display: block;
 }
 
 .cw-badge {

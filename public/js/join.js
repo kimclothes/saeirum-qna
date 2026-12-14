@@ -131,7 +131,13 @@
     if (!q) return;
 
     const input = $('answerInput');
-    const text = input.value.replace(/\s+/g, ' ').trim();
+    // 줄바꿈은 키워드 구분자로 쓰이므로 살리고, 공백·탭만 정리합니다.
+    const text = input.value
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/[ \t\f\v\u00A0]+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
     if (!text) {
       toast('답변을 먼저 적어 주세요');
       return;

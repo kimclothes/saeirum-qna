@@ -77,6 +77,20 @@ function charLength(text) {
   return Array.from(text).length;
 }
 
+/**
+ * 답변 텍스트 정리.
+ * 줄바꿈은 키워드 구분자로 쓰이므로 지우지 않고 그대로 살립니다.
+ * (공백·탭만 1칸으로 정리하고, 빈 줄은 버립니다.)
+ */
+function normalizeAnswer(raw) {
+  return String(raw == null ? '' : raw)
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/[ \t\f\v\u00A0]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 function csvCell(value) {
   const text = String(value == null ? '' : value);
   return `"${text.replace(/"/g, '""')}"`;
@@ -131,7 +145,7 @@ app.post('/api/responses', (req, res) => {
   const question = getQuestion(body.questionId) || currentQuestion();
   const raw = typeof body.text === 'string' ? body.text : '';
 
-  const text = raw.replace(/\s+/g, ' ').trim();
+  const text = normalizeAnswer(raw);
   if (!text) {
     return res.status(400).json({ error: 'empty_text', message: '답변을 입력해 주세요.' });
   }

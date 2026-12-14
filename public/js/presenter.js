@@ -26,11 +26,18 @@
 
   /* ------------------------------------------------------------ utils */
 
+  // 서버(lib/keywords.js)와 같은 구분자만 사용합니다. 띄어쓰기로는 나누지 않습니다.
   const splitKeywords = (text) =>
     String(text || '')
-      .split(/[,，、·・\/|;:\n\r\t#]+/)
-      .map((s) => s.replace(/[.!?~…"'`]+$/u, '').trim())
-      .filter(Boolean);
+      .split(/[,，、·・\/|;:#\n\r\t]+/)
+      .map((s) =>
+        s
+          .replace(/^[#\s"'`“”‘’([{<]+/u, '')
+          .replace(/[.!?~…"'`“”‘’)\]}>\]]+$/u, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+      )
+      .filter((s) => /[0-9A-Za-z가-힣]/.test(s));
 
   function timeLabel(iso) {
     const d = new Date(iso);
@@ -212,21 +219,49 @@
     let px = minPx + (maxPx - minPx) * eased;
 
     const len = Array.from(keyword).length;
-    if (len > 6) px *= clamp(0.34, 9.5 / len, 1);
+    // 긴 구절은 줄바꿈으로 배치되므로, 글자를 너무 작게 줄이지 않습니다.
+    if (len > 6) px *= clamp(0.5, 14 / len, 1);
     return Math.min(pxCap, Math.max(9, px));
   }
 
-  /** 단어 하나가 차지하는 박스(배지·여백 포함). 겹침 판정과 배치에 같은 값을 씁니다. */
-  function boxFor(item, px) {
-    const textW = textWidth(item.keyword, px);
+  /**
+   * 긴 구절 키워드는 한 줄에 다 들어가지 않으면 낱말 단위로 줄을 바꿉니다.
+   * (단어 자체를 쪼개지는 않습니다 — 구절은 그대로 한 키워드입니다.)
+   */
+  function wrapKeyword(keyword, px, maxLineW) {
+    const text = String(keyword);
+    if (!maxLineW || textWidth(text, px) <= maxLineW) return [text];
+    const words = text.split(' ');
+    if (words.length < 2) return [text];
+
+    const lines = [];
+    let current = words[0];
+    for (let i = 1; i < words.length; i += 1) {
+      const next = `${current} ${words[i]}`;
+      if (textWidth(next, px) <= maxLineW) {
+        current = next;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  /** 단어(구절) 하나가 차지하는 박스(배지·여백 포함). 겹침 판정과 배치에 같은 값을 씁니다. */
+  function boxFor(item, px, maxLineW) {
+    const lines = wrapKeyword(item.keyword, px, maxLineW);
+    const textW = Math.max(...lines.map((line) => textWidth(line, px)));
     const badgeW =
       item.count >= 2
         ? textWidth(`×${item.count}`, Math.max(8, px * 0.34)) + px * 0.2
         : 0;
     return {
       px,
+      lines,
       w: Math.max(px * 1.1, textW + px * 0.14 + badgeW) * 1.05,
-      h: px * 1.12
+      h: lines.length * px * 1.12
     };
   }
 
@@ -343,8 +378,9 @@
     );
 
     const attempt = (scale) => {
+      const maxLineW = Math.max(90, availW * 0.62);
       const boxes = list.map((item, i) =>
-        boxFor(item, Math.max(8, Math.min(pxCap, base[i] * scale)))
+        boxFor(item, Math.max(8, Math.min(pxCap, base[i] * scale)), maxLineW)
       );
       const result = spiralPlace(boxes, availW, availH);
       return {
@@ -391,6 +427,7 @@
         keyword: item.keyword,
         count: item.count,
         px: Math.round(box.px * 10) / 10,
+        lines: box.lines,
         x: spot.x + dx,
         y: spot.y + dy,
         w: box.w,
@@ -487,6 +524,9 @@
       node.el.style.left = `${item.x.toFixed(1)}px`;
       node.el.style.top = `${item.y.toFixed(1)}px`;
       node.el.style.fontSize = `${item.px}px`;
+      const label = item.lines && item.lines.length ? item.lines.join('\n') : item.keyword;
+      if (node.textEl.textContent !== label) node.textEl.textContent = label;
+      node.el.classList.toggle('is-multiline', !!(item.lines && item.lines.length > 1));
     });
 
     layoutState = {
@@ -497,6 +537,7 @@
         keyword: item.keyword,
         count: item.count,
         px: item.px,
+        lines: item.lines,
         x: Math.round(item.x * 10) / 10,
         y: Math.round(item.y * 10) / 10,
         w: Math.round(item.w * 10) / 10,
