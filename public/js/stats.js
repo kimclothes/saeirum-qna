@@ -32,8 +32,7 @@
     return node;
   }
 
-  function renderSummary(data) {
-    $('metaDate').textContent = fmtDateLong(data.generatedAt);
+  function renderSummary(data) {    $('metaDate').textContent = fmtDateLong(data.generatedAt);
     $('metaTotal').textContent = String(data.total);
     $('metaGenerated').textContent = `집계 ${fmtDateTime(data.generatedAt)}`;
     $('footGenerated').textContent = fmtDateTime(data.generatedAt);
@@ -50,13 +49,14 @@
     });
   }
 
-  function renderBars(list) {
-    const box = $('keywordBars');
-    box.textContent = '';
+  /** 키워드 빈도 막대 목록 (전체 순위·문항별 공통) */
+  function buildBars(list, { compact = false, emptyText = '아직 집계할 키워드가 없습니다.' } = {}) {
+    const box = el('div', compact ? 'bars q-bars' : 'bars');
     if (!list || !list.length) {
-      box.appendChild(el('p', 'bars-empty', '아직 집계할 키워드가 없습니다. 응답이 2개 이상 모이면 표시됩니다.'));
-      return;
+      box.appendChild(el('p', 'bars-empty', emptyText));
+      return box;
     }
+
     const max = list[0].count || 1;
     list.forEach((item) => {
       const row = el('div', 'bar-row');
@@ -65,10 +65,22 @@
       const track = el('div', 'bar-track');
       const fill = el('div', 'bar-fill');
       fill.style.width = `${Math.max(3, (item.count / max) * 100)}%`;
+      if (item.count === max) fill.classList.add('is-top');
       track.appendChild(fill);
       row.append(label, track, el('span', 'bar-count', String(item.count)));
       box.appendChild(row);
     });
+    return box;
+  }
+
+  function renderBars(list) {
+    const box = $('keywordBars');
+    box.textContent = '';
+    box.appendChild(
+      buildBars(list, {
+        emptyText: '아직 집계할 키워드가 없습니다. 응답이 2개 이상 모이면 표시됩니다.'
+      })
+    );
   }
 
   function renderQuestions(data) {
@@ -87,13 +99,12 @@
       section.appendChild(head);
 
       if (q.keywords && q.keywords.length) {
-        const chips = el('div', 'q-keywords');
-        q.keywords.forEach((k) => {
-          const chip = el('span', 'q-chip', k.keyword);
-          chip.appendChild(el('span', 'n', `×${k.count}`));
-          chips.appendChild(chip);
-        });
-        section.appendChild(chips);
+        section.appendChild(
+          buildBars(q.keywords.slice(0, 10), {
+            compact: true,
+            emptyText: '이 문항은 아직 키워드가 모이지 않았습니다.'
+          })
+        );
       }
 
       if (!q.answers.length) {

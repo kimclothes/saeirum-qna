@@ -47,17 +47,35 @@
           <span class="qlabel" id="qlabel">키워드</span>
           <span class="qcount"><strong id="qCount">0</strong>개의 응답</span>
         </div>
-        <h1 class="question" id="questionText">문항을 불러오는 중…</h1>
+
+        <div class="head-main">
+          <h1 class="question" id="questionText">문항을 불러오는 중…</h1>
+          <div class="view-toggle" id="viewToggle" role="group" aria-label="보기 방식 전환">
+            <button class="vt-btn is-active" type="button" data-view="cloud" aria-pressed="true">
+              <span class="vt-ico" aria-hidden="true">☁️</span>워드클라우드
+            </button>
+            <button class="vt-btn" type="button" data-view="cards" aria-pressed="false">
+              <span class="vt-ico" aria-hidden="true">📋</span>카드 목록
+            </button>
+          </div>
+        </div>
+
         <p class="qhint" id="questionHint"></p>
       </div>
 
-      <div class="kw-row" id="kwRow" hidden></div>
-      <div class="cards" id="cards" aria-live="polite"></div>
+      <section class="cloud-wrap" id="cloudWrap">
+        <div class="cloud" id="cloud" aria-live="polite"></div>
+        <p class="cloud-caption" id="cloudCaption" hidden>
+          자주 나온 단어일수록 크게 표시됩니다 · 단어를 누르면 횟수를 볼 수 있어요
+        </p>
+      </section>
+
+      <div class="cards" id="cards" hidden aria-live="polite"></div>
 
       <div class="empty" id="empty" hidden>
-        <div class="empty-qr"><img id="emptyQr" alt="참여 링크 QR 코드"></div>
-        <p class="empty-title">아직 응답이 없어요</p>
-        <p class="empty-desc">참여자에게 링크를 알려 주세요. 답변이 오면 이 화면에 바로 나타납니다.</p>
+        <div class="empty-qr" id="emptyQrBox"><img id="emptyQr" alt="참여 링크 QR 코드"></div>
+        <p class="empty-title" id="emptyTitle">아직 응답이 없어요</p>
+        <p class="empty-desc" id="emptyDesc">참여자에게 링크를 알려 주세요. 답변이 오면 이 화면에 바로 나타납니다.</p>
         <p class="empty-url" id="emptyUrl">/join</p>
       </div>
     </main>
@@ -66,7 +84,7 @@
       <button class="nav-btn" id="btnPrev" type="button">← 이전</button>
       <div class="dots" id="dots"></div>
       <button class="nav-btn" id="btnNext" type="button">다음 →</button>
-      <span class="keyhint">← → 이동 · F 전체화면</span>
+      <span class="keyhint">← → 이동 · V 보기 전환 · F 전체화면</span>
     </footer>
   </div>
 
@@ -79,6 +97,7 @@
     </div>
   </div>
 
+  <div class="wc-tip" id="wcTip" role="status" hidden></div>
   <div class="toast" id="toast" hidden></div>
 
   <script src="/js/presenter.js" defer></script>

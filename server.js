@@ -6,11 +6,13 @@ const QRCode = require('qrcode');
 
 const { QUESTIONS, getQuestion, getQuestionByIndex, publicQuestions } = require('./lib/questions');
 const store = require('./lib/store');
-const { topKeywordsForQuestion, keywordRanking, keywordsForAnswer } = require('./lib/keywords');
+const { topKeywordsForQuestion, keywordRanking, keywordRankings, keywordsForAnswer } = require('./lib/keywords');
 const sse = require('./lib/sse');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
+const KEYWORD_LIMIT_PRESENTER = 40;
+const KEYWORD_LIMIT_STATS = 12;
 
 const app = express();
 app.set('trust proxy', true); // Render/프록시 뒤에서 https 주소를 올바르게 만들기 위해
@@ -42,7 +44,7 @@ function statePayload() {
     counts,
     total: state.responses.length,
     responses: state.responses,
-    keywords: topKeywordsForQuestion(state.responses, 'q1', 12),
+    ...keywordPayload(KEYWORD_LIMIT_PRESENTER),
     updatedAt: new Date().toISOString()
   };
 }
@@ -53,6 +55,17 @@ function broadcast(payload) {
 
 function snapshotCounts() {
   return { counts: countsByQuestion(), total: store.getState().responses.length };
+}
+
+/** 모든 문항의 키워드 빈도 랭킹 + 현재 문항의 랭킹 */
+function keywordPayload(limit = KEYWORD_LIMIT_PRESENTER) {
+  const responses = store.getState().responses;
+  const byQuestion = keywordRankings(responses, QUESTIONS.map((q) => q.id), limit);
+  const question = currentQuestion();
+  return {
+    keywords: byQuestion[question.id] || [],
+    keywordsByQuestion: byQuestion
+  };
 }
 
 function baseUrl(req) {
@@ -133,7 +146,8 @@ app.post('/api/responses', (req, res) => {
   broadcast({
     type: 'response',
     response: record,
-    ...snapshotCounts()
+    ...snapshotCounts(),
+    ...keywordPayload()
   });
   res.status(201).json({ ok: true, response: record, ...snapshotCounts() });
 });
@@ -144,15 +158,15 @@ app.delete('/api/responses/:id', (req, res) => {
   if (!removed) {
     return res.status(404).json({ error: 'not_found', message: '이미 삭제되었거나 없는 응답입니다.' });
   }
-  broadcast({ type: 'delete', id: removed.id, ...snapshotCounts() });
-  res.json({ ok: true, removed, ...snapshotCounts() });
+  broadcast({ type: 'delete', id: removed.id, ...snapshotCounts(), ...keywordPayload() });
+  res.json({ ok: true, removed, ...snapshotCounts(), ...keywordPayload() });
 });
 
 // 전체 초기화 (초기화 전 데이터는 data/backups/ 에 자동 백업)
 app.post('/api/reset', async (req, res, next) => {
   try {
     const removed = await store.resetResponses();
-    broadcast({ type: 'reset', removed, ...snapshotCounts() });
+    broadcast({ type: 'reset', removed, ...snapshotCounts(), ...keywordPayload() });
     res.json({ ok: true, removed, ...snapshotCounts() });
   } catch (err) {
     next(err);
@@ -178,7 +192,8 @@ app.post('/api/question', async (req, res, next) => {
       type: 'question',
       currentQuestion: target.index,
       question: target,
-      ...snapshotCounts()
+      ...snapshotCounts(),
+      ...keywordPayload()
     });
     res.json({ ok: true, currentQuestion: target.index, question: target });
   } catch (err) {
@@ -200,12 +215,12 @@ app.get('/api/stats', (req, res) => {
       label: q.label,
       title: q.title,
       count: answers.length,
-      keywords: q.keywordsOnly ? topKeywordsForQuestion(state.responses, q.id, 15) : [],
+      keywords: topKeywordsForQuestion(state.responses, q.id, KEYWORD_LIMIT_STATS),
       answers: answers.map((r) => ({
         id: r.id,
         text: r.text,
         createdAt: r.createdAt,
-        keywords: q.keywordsOnly ? keywordsForAnswer(q, r.text) : []
+        keywords: keywordsForAnswer(q, r.text)
       }))
     };
   });

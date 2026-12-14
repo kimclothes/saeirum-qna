@@ -334,6 +334,26 @@ body.stats {
   padding: 12px 0;
 }
 
+/* 문항별 키워드 막대 */
+
+.q-bars {
+  margin: 10px 0 2px;
+  gap: 5px;
+}
+
+.q-bars .bar-row {
+  grid-template-columns: 110px 1fr 32px;
+  font-size: 12.5px;
+}
+
+.q-bars .bar-track {
+  height: 14px;
+}
+
+.bar-fill.is-top {
+  background: linear-gradient(90deg, #f8d888, var(--gold-deep));
+}
+
 /* question sections */
 
 .q-section {
@@ -384,28 +404,6 @@ body.stats {
   border-radius: 999px;
   padding: 3px 10px;
   font-variant-numeric: tabular-nums;
-}
-
-.q-keywords {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 4px;
-}
-
-.q-chip {
-  font-size: 12px;
-  font-weight: 800;
-  color: #7a5410;
-  background: #fdf4e0;
-  border: 1px solid #f3ddac;
-  border-radius: 999px;
-  padding: 4px 10px;
-}
-
-.q-chip .n {
-  color: var(--gold-deep);
-  margin-left: 3px;
 }
 
 .answers {
@@ -624,6 +622,20 @@ body.stats {
     break-inside: avoid;
   }
 
+  .q-bars {
+    margin-top: 6pt;
+    gap: 2pt;
+  }
+
+  .q-bars .bar-row {
+    grid-template-columns: 68pt 1fr 18pt;
+    font-size: 7.8pt;
+  }
+
+  .q-bars .bar-track {
+    height: 7pt;
+  }
+
   .bar-track {
     height: 9pt;
     background: #eef2f7 !important;
@@ -655,13 +667,6 @@ body.stats {
 
   .q-pill {
     font-size: 8pt;
-    background: #fdf4e0 !important;
-    border: 0.5pt solid #e8cf95;
-  }
-
-  .q-chip {
-    font-size: 8pt;
-    padding: 2pt 6pt;
     background: #fdf4e0 !important;
     border: 0.5pt solid #e8cf95;
   }
