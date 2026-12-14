@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새이룸 청년부 연말 Q&amp;A · 응답 리포트</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/stats.css">
+</head>
+<body class="stats">
+  <div class="toolbar no-print">
+    <div class="toolbar-left">
+      <a class="tool-link" href="/">← 발표자 화면</a>
+      <span class="tool-sep">/</span>
+      <a class="tool-link" href="/join">참여자 화면</a>
+    </div>
+    <div class="toolbar-right">
+      <span class="stamp" id="stamp">불러오는 중…</span>
+      <button class="tool-btn" id="refreshBtn" type="button">새로고침</button>
+      <a class="tool-btn" href="/api/export.csv" download>CSV 다운로드</a>
+      <button class="tool-btn primary" id="printBtn" type="button">PDF로 저장 / 인쇄</button>
+    </div>
+  </div>
+
+  <p class="stale no-print" id="stale" hidden>
+    새 응답이 도착했어요. <button type="button" id="staleBtn">새로고침</button>
+  </p>
+
+  <main class="report" id="report">
+    <header class="report-head">
+      <p class="eyebrow">새이룸 청년부 · 2026 연말 Q&amp;A</p>
+      <h1>응답 리포트</h1>
+      <p class="report-meta">
+        <span id="metaDate">2026년 12월</span>
+        <span class="dot">·</span>
+        <span>총 <strong id="metaTotal">0</strong>개 응답</span>
+        <span class="dot">·</span>
+        <span id="metaGenerated"></span>
+      </p>
+    </header>
+
+    <section class="summary">
+      <div class="summary-total">
+        <span class="summary-label">전체 응답</span>
+        <strong id="totalBig">0</strong>
+        <span class="summary-unit">개</span>
+      </div>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>주요 키워드</h2>
+        <p class="block-desc">1번 문항은 키워드 단위로, 2~4번 문항은 문장 속 단어로 집계했습니다. (2회 이상 언급된 단어)</p>
+      </div>
+      <div class="bars" id="keywordBars"></div>
+    </section>
+
+    <section class="block" id="questionBlocks"></section>
+
+    <footer class="report-foot">
+      <p>새이룸 청년부 2026 연말 Q&amp;A · 본 리포트는 <span id="footGenerated"></span> 기준 데이터입니다.</p>
+    </footer>
+  </main>
+
+  <script src="/js/stats.js" defer></script>
+</body>
+</html>

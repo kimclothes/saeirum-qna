@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새이룸 청년부 연말 Q&amp;A · 발표자 화면</title>
+  <meta name="theme-color" content="#0b1020">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/presenter.css">
+</head>
+<body class="presenter">
+  <div class="deck">
+    <header class="deck-top">
+      <div class="brand">
+        <span class="brand-mark">새이룸</span>
+        <span class="brand-sub">청년부 연말 Q&amp;A</span>
+      </div>
+
+      <div class="top-right">
+        <div class="join-card">
+          <button class="qr-btn" id="qrButton" type="button" title="QR 크게 보기" aria-label="참여 QR 코드 크게 보기">
+            <img id="qrImg" class="qr" alt="참여 링크 QR 코드">
+          </button>
+          <span class="join-meta">
+            <span class="join-label">휴대폰으로 참여</span>
+            <a class="join-url" id="joinUrl" href="/join" target="_blank" rel="noopener">/join</a>
+            <span class="join-total">총 <strong id="totalBadge">0</strong>개 응답</span>
+          </span>
+        </div>
+
+        <div class="top-actions">
+          <span class="conn" id="conn" data-state="connecting" title="실시간 연결 상태">
+            <span class="conn-dot"></span><span class="conn-text">연결 중</span>
+          </span>
+          <button class="ghost-btn" id="btnRefresh" type="button" title="최신 상태로 새로고침">새로고침</button>
+          <button class="ghost-btn" id="btnFullscreen" type="button" title="전체화면 (F)">전체화면</button>
+          <a class="ghost-btn" href="/stats" target="_blank" rel="noopener">통계</a>
+          <button class="ghost-btn danger" id="btnReset" type="button">응답 초기화</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="slide" id="slide">
+      <div class="slide-head">
+        <div class="qline">
+          <span class="qnum" id="qnum">Q1</span>
+          <span class="qlabel" id="qlabel">키워드</span>
+          <span class="qcount"><strong id="qCount">0</strong>개의 응답</span>
+        </div>
+        <h1 class="question" id="questionText">문항을 불러오는 중…</h1>
+        <p class="qhint" id="questionHint"></p>
+      </div>
+
+      <div class="kw-row" id="kwRow" hidden></div>
+      <div class="cards" id="cards" aria-live="polite"></div>
+
+      <div class="empty" id="empty" hidden>
+        <div class="empty-qr"><img id="emptyQr" alt="참여 링크 QR 코드"></div>
+        <p class="empty-title">아직 응답이 없어요</p>
+        <p class="empty-desc">참여자에게 링크를 알려 주세요. 답변이 오면 이 화면에 바로 나타납니다.</p>
+        <p class="empty-url" id="emptyUrl">/join</p>
+      </div>
+    </main>
+
+    <footer class="deck-bottom">
+      <button class="nav-btn" id="btnPrev" type="button">← 이전</button>
+      <div class="dots" id="dots"></div>
+      <button class="nav-btn" id="btnNext" type="button">다음 →</button>
+      <span class="keyhint">← → 이동 · F 전체화면</span>
+    </footer>
+  </div>
+
+  <div class="qr-overlay" id="qrOverlay" hidden>
+    <div class="qr-sheet" role="dialog" aria-modal="true" aria-label="참여 링크 QR 코드">
+      <p class="qr-title">휴대폰 카메라로 스캔하세요</p>
+      <img id="qrBig" alt="참여 링크 큰 QR 코드">
+      <p class="qr-url" id="qrUrl"></p>
+      <button class="ghost-btn" id="qrClose" type="button">닫기</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/js/presenter.js" defer></script>
+</body>
+</html>

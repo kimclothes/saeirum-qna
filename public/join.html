@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>새이룸 청년부 연말 Q&amp;A · 참여</title>
+  <meta name="theme-color" content="#fdf8ee">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/join.css">
+</head>
+<body class="join">
+  <div class="join-wrap">
+    <header class="join-top">
+      <div class="brand">
+        <span class="brand-mark">새이룸</span>
+        <span class="brand-sub">청년부 연말 Q&amp;A</span>
+      </div>
+      <span class="live" id="live" data-state="connecting"><span class="live-dot"></span>연결 중</span>
+    </header>
+
+    <nav class="steps" id="steps" aria-label="문항 진행 상황"></nav>
+
+    <main class="panel">
+      <div id="formView">
+        <div class="qbadge"><span id="qnum">Q1</span><span class="qlabel" id="qlabel">키워드</span></div>
+        <h1 class="question" id="questionText">질문을 불러오는 중…</h1>
+        <p class="qhint" id="questionHint"></p>
+
+        <form class="answer" id="answerForm" autocomplete="off">
+          <label class="visually-hidden" for="answerInput">답변 입력</label>
+          <textarea
+            id="answerInput"
+            class="input"
+            rows="3"
+            placeholder="여기에 적어 주세요"
+            enterkeyhint="send"
+            autocapitalize="off"
+            spellcheck="false"></textarea>
+          <div class="input-foot">
+            <span class="counter"><strong id="counter">0</strong>/<span id="maxLen">100</span></span>
+          </div>
+          <button class="submit" id="submitBtn" type="submit" disabled>답변 보내기</button>
+        </form>
+
+        <p class="social" id="social">첫 번째 답변을 남겨 주세요</p>
+      </div>
+
+      <div id="doneView" hidden>
+        <div class="check" aria-hidden="true">
+          <svg viewBox="0 0 52 52" width="46" height="46">
+            <circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"></circle>
+            <path d="M15 27l8 8 15-16" fill="none" stroke="currentColor" stroke-width="4"
+                  stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <h2 class="done-title">답변을 보냈어요</h2>
+        <p class="done-desc">발표 화면에 바로 올라갑니다.<br>소중한 답변 고마워요!</p>
+        <p class="done-answer" id="doneAnswer"></p>
+        <button class="again" id="againBtn" type="button">하나 더 남기기</button>
+        <p class="done-next" id="doneNext" hidden></p>
+      </div>
+    </main>
+
+    <footer class="join-foot">
+      <p>답변은 행사 통계로만 사용됩니다.</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/js/join.js" defer></script>
+</body>
+</html>
