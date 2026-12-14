@@ -345,32 +345,21 @@ body.presenter {
 }
 
 .cloud {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: safe center;
-  justify-content: center;
-  gap: clamp(4px, 0.7vw, 14px) clamp(10px, 1.5vw, 34px);
-  padding: 4px clamp(6px, 1vw, 18px) 8px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
-
-.cloud::-webkit-scrollbar {
-  width: 7px;
-}
-
-.cloud::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
+  display: block;
+  /* 단어는 JS가 나선 배치로 좌표를 계산해 absolute 로 놓습니다. */
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .cloud-word {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: baseline;
   gap: 0.16em;
@@ -381,10 +370,17 @@ body.presenter {
   line-height: 1.04;
   letter-spacing: -0.03em;
   white-space: nowrap;
-  max-width: 100%;
   text-shadow: 0 0.05em 0.26em rgba(3, 7, 18, 0.45);
-  transition: all 0.4s ease;
+  /* 새 단어·빈도 증가 시 스르륵 자리를 잡으며 커지도록 */
+  transition:
+    left 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    font-size 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.4s ease,
+    opacity 0.32s ease,
+    filter 0.2s ease;
   transform-origin: center;
+  user-select: none;
 }
 
 .cloud-word:hover,
@@ -399,7 +395,7 @@ body.presenter {
 
 .cloud-word.is-leaving {
   opacity: 0;
-  transform: scale(0.86);
+  transform: translate(-50%, -50%) scale(0.86);
   pointer-events: none;
 }
 
@@ -423,11 +419,11 @@ body.presenter {
 @keyframes wordIn {
   from {
     opacity: 0;
-    transform: scale(0.78);
+    transform: translate(-50%, -50%) scale(0.78);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 

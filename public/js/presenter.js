@@ -61,6 +61,8 @@
   }
 
   const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
+  const nextFrame = (fn) =>
+    typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16);
 
   /* ------------------------------------------------------------- data */
 
@@ -107,6 +109,7 @@
   const wordColors = new Map(); // keyword(lower) -> color
   const colorUse = new Map(); // color -> 사용 횟수
   let tipTimer = null;
+  let layoutState = { container: { w: 0, h: 0 }, scale: 1, gap: 0, items: [], centerWord: null };
 
   function hashString(text) {
     let hash = 5381;
@@ -134,29 +137,268 @@
     return best;
   }
 
-  function viewScale() {
-    const w = window.innerWidth || 1280;
-    const h = window.innerHeight || 800;
-    return clamp(0.85, Math.min(w / 1500, h / 880), 1.3);
+  /* -------------------------------------------- 나선(방사형) 배치 레이아웃 엔진 */
+
+  const CLOUD_FONT =
+    '"Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, ' +
+    '-apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+  let measureCtx; // undefined: 아직 시도 안 함 · null: 캔버스 없음
+  const widthCache = new Map();
+
+  function measurer() {
+    if (measureCtx !== undefined) return measureCtx;
+    try {
+      const canvas = document.createElement('canvas');
+      measureCtx = canvas.getContext('2d') || null;
+    } catch (err) {
+      measureCtx = null;
+    }
+    return measureCtx;
   }
 
-  /** 1회: 1.2~1.4rem 정도 ~ 여러 번: 3.5~4.5rem 이상 (화면 크기에 따라 함께 커집니다) */
-  function fontSizeFor(count, maxCount, keyword, density) {
-    const MIN_PX = 18;
-    const MAX_PX = 88;
-    const scale = viewScale();
-    const t = maxCount > 1 ? clamp(0, (count - 1) / (maxCount - 1), 1) : 0;
-    // 모든 단어가 1회뿐일 때는 너무 작아 보이지 않도록 중간 크기로 보여 줍니다.
-    const eased = maxCount > 1 ? Math.pow(t, 0.62) : 0.42;
+  const isWideChar = (code) =>
+    (code >= 0x1100 && code <= 0x115f) ||
+    (code >= 0x2e80 && code <= 0xa4cf) ||
+    (code >= 0xac00 && code <= 0xd7a3) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0xff00 && code <= 0xff60) ||
+    (code >= 0xffe0 && code <= 0xffe6);
 
-    // 작은 단어는 읽을 수 있는 크기로 유지하고, 큰 단어만 단어 수에 따라 조금 줄입니다.
-    const basePx = MIN_PX * scale;
-    const growPx = (MAX_PX - MIN_PX) * scale * density;
-    let px = basePx + growPx * eased;
+  /** 캔버스를 쓸 수 없을 때(jsdom 등)의 글자 폭 근사 */
+  function estimateWidth(text, px) {
+    let units = 0;
+    for (const ch of String(text)) {
+      const code = ch.codePointAt(0);
+      if (ch === ' ') units += 0.3;
+      else if (isWideChar(code)) units += 1;
+      else if (code >= 48 && code <= 57) units += 0.62;
+      else if (code >= 65 && code <= 90) units += 0.68;
+      else if (code >= 97 && code <= 122) units += 0.55;
+      else units += 0.38;
+    }
+    return units * px;
+  }
+
+  function textWidth(text, px) {
+    const key = `${px}|${text}`;
+    const cached = widthCache.get(key);
+    if (cached !== undefined) return cached;
+
+    let width = 0;
+    const ctx = measurer();
+    if (ctx) {
+      try {
+        ctx.font = `800 ${px}px ${CLOUD_FONT}`;
+        width = ctx.measureText(String(text)).width || 0;
+      } catch (err) {
+        width = 0;
+      }
+    }
+    if (!width) width = estimateWidth(text, px);
+
+    if (widthCache.size > 5000) widthCache.clear();
+    widthCache.set(key, width);
+    return width;
+  }
+
+  /**
+   * 빈도에 따른 글자 크기(px). 1위가 가장 크고, 1회 단어는 읽을 만한 크기로 유지합니다.
+   * 컨테이너 높이에 비례해 화면이 작으면 함께 작아집니다.
+   */
+  function fontSizeFor(count, maxCount, keyword, minPx, maxPx, pxCap) {
+    const t = maxCount > 1 ? clamp(0, (count - 1) / (maxCount - 1), 1) : 0;
+    const eased = maxCount > 1 ? Math.pow(t, 0.62) : 0.45;
+    let px = minPx + (maxPx - minPx) * eased;
 
     const len = Array.from(keyword).length;
-    if (len > 6) px *= clamp(0.3, 9.5 / len, 1);
-    return Math.round(px);
+    if (len > 6) px *= clamp(0.34, 9.5 / len, 1);
+    return Math.min(pxCap, Math.max(9, px));
+  }
+
+  /** 단어 하나가 차지하는 박스(배지·여백 포함). 겹침 판정과 배치에 같은 값을 씁니다. */
+  function boxFor(item, px) {
+    const textW = textWidth(item.keyword, px);
+    const badgeW =
+      item.count >= 2
+        ? textWidth(`×${item.count}`, Math.max(8, px * 0.34)) + px * 0.2
+        : 0;
+    return {
+      px,
+      w: Math.max(px * 1.1, textW + px * 0.14 + badgeW) * 1.05,
+      h: px * 1.12
+    };
+  }
+
+  function hits(x, y, halfW, halfH, placed) {
+    for (let i = 0; i < placed.length; i += 1) {
+      const p = placed[i];
+      if (Math.abs(x - p.x) < halfW + p.w / 2 && Math.abs(y - p.y) < halfH + p.h / 2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 타원형 나선(아르키메데스)을 따라 중심에서 바깥으로 빈 자리를 찾습니다.
+   * 1위 단어는 정중앙(0,0)에 두고, 이후 단어는 이미 놓인 박스와 gap 만큼 떨어진
+   * 가장 가까운 지점에 놓입니다.
+   */
+  function spiralPlace(boxes, availW, availH) {
+    const n = boxes.length;
+    const aspectX = clamp(1.05, (availW / Math.max(1, availH)) * 0.9, 2.1);
+    const maxRadius = Math.hypot(availW, availH) * 0.95;
+    const avgPx = boxes.reduce((sum, b) => sum + b.px, 0) / Math.max(1, n);
+    const gap = clamp(4, avgPx * 0.16, 22);
+
+    const placed = [{ x: 0, y: 0, w: boxes[0].w, h: boxes[0].h }];
+
+    for (let i = 1; i < n; i += 1) {
+      const box = boxes[i];
+      const halfW = box.w / 2 + gap;
+      const halfH = box.h / 2 + gap;
+      const growth = clamp(3, Math.min(box.w, box.h) * 0.42, 12); // 반지름 증가율(px/rad)
+      const arcStep = clamp(4, Math.min(box.w, box.h) * 0.3, 14);
+
+      let spot = null;
+      let theta = 0;
+      let guard = 0;
+      while (guard < 9000) {
+        guard += 1;
+        const r = growth * theta;
+        if (r > maxRadius) break;
+        const x = Math.cos(theta) * r * aspectX;
+        const y = Math.sin(theta) * r;
+        if (!hits(x, y, halfW, halfH, placed)) {
+          spot = { x, y };
+          break;
+        }
+        theta += Math.max(0.02, Math.min(1.1, arcStep / Math.max(r, 1)));
+      }
+
+      if (!spot) {
+        // 안전망: 나선 안에서 자리를 못 찾으면 오른쪽으로 이어 붙입니다.
+        let right = -Infinity;
+        for (const p of placed) right = Math.max(right, p.x + p.w / 2);
+        spot = { x: right + halfW, y: 0 };
+      }
+
+      placed.push({ x: spot.x, y: spot.y, w: box.w, h: box.h });
+    }
+
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const p of placed) {
+      left = Math.min(left, p.x - p.w / 2);
+      right = Math.max(right, p.x + p.w / 2);
+      top = Math.min(top, p.y - p.h / 2);
+      bottom = Math.max(bottom, p.y + p.h / 2);
+    }
+
+    return {
+      placed,
+      bbox: { left, right, top, bottom, w: right - left, h: bottom - top },
+      gap,
+      aspectX
+    };
+  }
+
+  /** 컨테이너를 재고(숨김 상태면 화면 크기로 근사) 배치 결과의 좌표를 계산합니다. */
+  function measureContainer() {
+    const box = $('cloud');
+    let w = box ? box.clientWidth : 0;
+    let h = box ? box.clientHeight : 0;
+    if (!w || !h) {
+      const rect = box ? box.getBoundingClientRect() : { width: 0, height: 0 };
+      w = w || rect.width;
+      h = h || rect.height;
+    }
+    if (w < 80 || h < 80) {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      w = Math.max(320, vw - Math.max(32, vw * 0.06));
+      h = Math.max(200, vh * 0.55);
+    }
+    return { w: Math.round(w), h: Math.round(h) };
+  }
+
+  /**
+   * 배치 전체 계산: 글자 크기 → 나선 배치 → 컨테이너에 맞게 축소/확대(fit) →
+   * 그룹 중심을 컨테이너 정중앙으로 오프셋 보정.
+   */
+  function computeCloudLayout(list, width, height) {
+    const pad = Math.round(clamp(6, Math.min(width, height) * 0.022, 20));
+    const availW = Math.max(60, width - pad * 2);
+    const availH = Math.max(60, height - pad * 2);
+
+    const maxCount = list.reduce((max, item) => Math.max(max, item.count), 1);
+    const minPx = clamp(11, height * 0.034, 26);
+    const maxPx = clamp(30, height * 0.155, 92);
+    const pxCap = Math.min(height * 0.42, 168);
+    const base = list.map((item) =>
+      fontSizeFor(item.count, maxCount, item.keyword, minPx, maxPx, pxCap)
+    );
+
+    const attempt = (scale) => {
+      const boxes = list.map((item, i) =>
+        boxFor(item, Math.max(8, Math.min(pxCap, base[i] * scale)))
+      );
+      const result = spiralPlace(boxes, availW, availH);
+      return {
+        ...result,
+        boxes,
+        scale,
+        fill: Math.min(availW / Math.max(1, result.bbox.w), availH / Math.max(1, result.bbox.h))
+      };
+    };
+
+    let scale = 1;
+    let layout = attempt(scale);
+
+    // 컨테이너를 넘치면 잘리지 않을 때까지 비율을 줄입니다.
+    let guard = 0;
+    while (layout.fill < 1 && guard < 9) {
+      const next = Math.max(0.14, scale * Math.max(0.4, layout.fill * 0.96));
+      if (Math.abs(next - scale) < 0.008) break;
+      scale = next;
+      layout = attempt(scale);
+      guard += 1;
+    }
+
+    // 단어가 적어 여백이 크면 조금 키워 화면을 채웁니다.
+    guard = 0;
+    while (layout.fill > 1.12 && scale < 1.4 && guard < 6) {
+      const next = Math.min(1.4, scale * Math.min(1.25, Math.sqrt(layout.fill) * 0.95));
+      if (next <= scale + 0.01) break;
+      const grown = attempt(next);
+      if (grown.fill < 1) break;
+      scale = next;
+      layout = grown;
+      guard += 1;
+    }
+
+    // 그룹 전체의 중심이 컨테이너 정중앙에 오도록 오프셋 보정
+    const dx = pad + (availW - layout.bbox.w) / 2 - layout.bbox.left;
+    const dy = pad + (availH - layout.bbox.h) / 2 - layout.bbox.top;
+
+    const items = list.map((item, i) => {
+      const spot = layout.placed[i];
+      const box = layout.boxes[i];
+      return {
+        keyword: item.keyword,
+        count: item.count,
+        px: Math.round(box.px * 10) / 10,
+        x: spot.x + dx,
+        y: spot.y + dy,
+        w: box.w,
+        h: box.h
+      };
+    });
+
+    return { items, scale, gap: layout.gap, pad, width, height };
   }
 
   function tipText(node) {
@@ -214,11 +456,8 @@
     return node;
   }
 
-  function applyWord(node, item, maxCount, density) {
-    const px = fontSizeFor(item.count, maxCount, item.keyword, density);
-    const color = colorFor(item.keyword);
-    node.el.style.fontSize = `${px}px`;
-    node.el.style.color = color;
+  function applyWord(node, item) {
+    node.el.style.color = colorFor(item.keyword);
     node.el.dataset.count = String(item.count);
     node.el.title = tipText({ keyword: item.keyword, count: item.count });
     node.el.setAttribute('aria-label', `${item.keyword}, ${item.count}회 언급`);
@@ -232,6 +471,39 @@
     const box = $('cloud');
     if (box) box.textContent = '';
     hideTip();
+    layoutState = { container: measureContainer(), scale: 1, gap: 0, items: [], centerWord: null };
+  }
+
+  /** 계산된 좌표·글자 크기를 DOM에 반영합니다. 기존 노드는 그대로 두고 스타일만 바꿔
+   *  CSS transition 으로 left/top/font-size 가 부드럽게 이어집니다. */
+  function applyCloudLayout(ordered) {
+    const box = measureContainer();
+    const computed = computeCloudLayout(ordered, box.w, box.h);
+
+    computed.items.forEach((item) => {
+      const node = cloudNodes.get(item.keyword.toLowerCase());
+      if (!node) return;
+      node.px = item.px;
+      node.el.style.left = `${item.x.toFixed(1)}px`;
+      node.el.style.top = `${item.y.toFixed(1)}px`;
+      node.el.style.fontSize = `${item.px}px`;
+    });
+
+    layoutState = {
+      container: { w: computed.width, h: computed.height },
+      scale: Math.round(computed.scale * 1000) / 1000,
+      gap: Math.round(computed.gap * 100) / 100,
+      items: computed.items.map((item) => ({
+        keyword: item.keyword,
+        count: item.count,
+        px: item.px,
+        x: Math.round(item.x * 10) / 10,
+        y: Math.round(item.y * 10) / 10,
+        w: Math.round(item.w * 10) / 10,
+        h: Math.round(item.h * 10) / 10
+      })),
+      centerWord: computed.items.length ? computed.items[0].keyword : null
+    };
   }
 
   function renderCloud({ rebuild = false } = {}) {
@@ -247,11 +519,14 @@
       return;
     }
 
-    const maxCount = list.reduce((max, item) => Math.max(max, item.count), 1);
-    const density = list.length > 16 ? Math.max(0.5, Math.sqrt(16 / list.length)) : 1;
+    // 빈도 내림차순(동률은 이름순) — 1위가 정중앙에 옵니다.
+    const ordered = list
+      .slice()
+      .sort((a, b) => b.count - a.count || a.keyword.localeCompare(b.keyword, 'ko'));
+
     const alive = new Set();
 
-    list.forEach((item) => {
+    ordered.forEach((item) => {
       const key = item.keyword.toLowerCase();
       alive.add(key);
 
@@ -267,16 +542,19 @@
       const previous = node.count;
       node.count = item.count;
       node.keyword = item.keyword;
-      applyWord(node, item, maxCount, density);
+      applyWord(node, item);
       if (previous !== null && item.count > previous) pulseWord(node);
     });
 
     for (const [key, node] of [...cloudNodes.entries()]) {
       if (alive.has(key)) continue;
       cloudNodes.delete(key);
+      node.el.classList.remove('is-new');
       node.el.classList.add('is-leaving');
-      setTimeout(() => node.el.remove(), 320);
+      setTimeout(() => node.el.remove(), 340);
     }
+
+    applyCloudLayout(ordered);
   }
 
   /* ----------------------------------------------------------- render */
@@ -433,12 +711,14 @@
     if (next === state.view) return;
     state.view = next;
     renderToggle();
+    // 먼저 보이게 한 뒤에 그려야 실제 컨테이너 크기로 중앙 배치가 계산됩니다.
+    updateSectionVisibility();
     if (state.view === VIEW_CARDS) {
       renderCards();
     } else {
       renderCloud({ rebuild: true });
+      nextFrame(() => renderCloud());
     }
-    updateSectionVisibility();
     hideTip();
   }
 
@@ -752,6 +1032,8 @@
     document.addEventListener('fullscreenchange', () => {
       $('btnFullscreen').textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
       renderCloud();
+      // 전체화면 전환 직후에는 컨테이너 크기가 아직 반영되지 않을 수 있어 한 번 더 맞춥니다.
+      setTimeout(() => renderCloud(), 160);
     });
 
     let resizeTimer = null;
@@ -759,6 +1041,27 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => renderCloud(), 180);
     });
+
+    // 컨테이너 자체의 크기 변화(창 크기·레이아웃 변경)도 중앙 배치를 다시 계산합니다.
+    if ('ResizeObserver' in window) {
+      let observerFrame = null;
+      const observer = new ResizeObserver(() => {
+        if (observerFrame) return;
+        observerFrame = nextFrame(() => {
+          observerFrame = null;
+          renderCloud();
+        });
+      });
+      observer.observe($('cloudWrap'));
+    }
+
+    // 웹폰트가 늦게 도착하면 글자 폭이 달라지므로 한 번 다시 배치합니다.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderCloud()).catch(() => {});
+    }
+
+    // 검증용: 현재 배치 좌표·박스 크기를 그대로 돌려줍니다.
+    window.__wcLayout = () => JSON.parse(JSON.stringify(layoutState));
 
     window.addEventListener('scroll', hideTip, true);
 
