@@ -1,10 +1,11 @@
-/* 참여자 모바일 화면 */
+/* 참여자 모바일 화면 — 화이트 · 블랙 · 딥 네이비 */
 body.join {
   min-height: 100dvh;
   background:
-    radial-gradient(720px 420px at 100% -8%, rgba(245, 185, 66, 0.28), transparent 62%),
-    radial-gradient(620px 420px at -10% 100%, rgba(125, 211, 252, 0.22), transparent 60%),
-    linear-gradient(170deg, #fdf8ee 0%, #fbf3e2 60%, #f7efe0 100%);
+    radial-gradient(680px 460px at 92% -12%, rgba(70, 106, 168, 0.28), transparent 62%),
+    radial-gradient(560px 420px at -14% 104%, rgba(30, 56, 104, 0.4), transparent 62%),
+    linear-gradient(175deg, #0c1222 0%, #070b14 58%, #05080f 100%);
+  background-color: #070b14;
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
@@ -36,14 +37,14 @@ body.join {
 .join-top .brand-mark {
   font-size: 17px;
   font-weight: 900;
-  color: var(--gold-deep);
+  color: var(--ink);
   letter-spacing: -0.02em;
 }
 
 .join-top .brand-sub {
   font-size: 12.5px;
   font-weight: 700;
-  color: #9a8a6d;
+  color: var(--ink-mute);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -55,28 +56,30 @@ body.join {
   gap: 5px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #9a8a6d;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  color: var(--ink-mute);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
   padding: 5px 9px;
   border-radius: 999px;
   white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #cbd5e1;
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .live[data-state="live"] {
-  color: #15803d;
+  color: #86efac;
 }
 
 .live[data-state="live"] .live-dot {
-  background: #22c55e;
-  box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.85);
 }
 
 .live[data-state="down"] .live-dot {
@@ -94,27 +97,29 @@ body.join {
   flex: 1;
   height: 5px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.13);
   transition: background 0.25s ease;
 }
 
 .step.done {
-  background: rgba(217, 154, 31, 0.45);
+  background: rgba(255, 255, 255, 0.42);
 }
 
 .step.active {
-  background: var(--gold-deep);
+  background: #fff;
 }
 
 /* ------------------------------------------------------------- panel */
 
 .panel {
   flex: 1 1 auto;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
   padding: 20px 18px 18px;
-  box-shadow: 0 18px 40px rgba(120, 96, 50, 0.12);
+  box-shadow: 0 22px 48px rgba(2, 5, 12, 0.42);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
 }
@@ -146,8 +151,8 @@ body.join {
   min-width: 38px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
+  background: #fff;
+  color: var(--navy-900);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.03em;
@@ -156,7 +161,7 @@ body.join {
 .qbadge .qlabel {
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--gold-deep);
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .question {
@@ -173,7 +178,7 @@ body.join {
   font-size: 13.5px;
   line-height: 1.5;
   font-weight: 500;
-  color: #8a7c63;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* ------------------------------------------------------------ answer */
@@ -192,24 +197,28 @@ body.join {
   resize: none;
   padding: 13px 14px;
   border-radius: 14px;
-  border: 1.5px solid rgba(15, 23, 42, 0.12);
-  background: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
   font-size: 16px; /* iOS 자동 확대 방지 */
   line-height: 1.5;
   font-weight: 500;
   color: var(--ink);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  caret-color: var(--accent-sky);
 }
 
 .input::placeholder {
-  color: #b3a893;
+  color: rgba(255, 255, 255, 0.45);
   font-weight: 500;
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--gold-deep);
-  box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.18);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 0 0 4px rgba(159, 201, 232, 0.16),
+    0 0 26px rgba(159, 201, 232, 0.22);
 }
 
 .input-foot {
@@ -225,14 +234,14 @@ body.join {
   min-width: 0;
   font-size: 11.5px;
   font-weight: 600;
-  color: #a4967f;
+  color: rgba(255, 255, 255, 0.55);
   line-height: 1.4;
 }
 
 .counter {
   font-size: 12px;
   font-weight: 700;
-  color: #a4967f;
+  color: rgba(255, 255, 255, 0.55);
   font-variant-numeric: tabular-nums;
 }
 
@@ -241,7 +250,7 @@ body.join {
 }
 
 .counter.near strong {
-  color: #b45309;
+  color: #fdba74;
 }
 
 .counter.full strong {
@@ -252,12 +261,16 @@ body.join {
   width: 100%;
   padding: 15px 18px;
   border-radius: 14px;
-  background: var(--ink);
-  color: #fff;
+  background: #fff;
+  color: var(--navy-900);
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  transition: transform 0.12s ease, opacity 0.18s ease, background 0.18s ease;
+  transition: transform 0.12s ease, opacity 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.submit:hover {
+  background: var(--accent);
 }
 
 .submit:active {
@@ -265,8 +278,8 @@ body.join {
 }
 
 .submit:disabled {
-  background: #cfc6b6;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.38);
   cursor: not-allowed;
 }
 
@@ -279,11 +292,11 @@ body.join {
   text-align: center;
   font-size: 12.5px;
   font-weight: 700;
-  color: #9a8a6d;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .social strong {
-  color: var(--gold-deep);
+  color: var(--accent);
 }
 
 /* -------------------------------------------------------------- done */
@@ -309,7 +322,7 @@ body.join {
 }
 
 .check {
-  color: #16a34a;
+  color: #4ade80;
   margin-bottom: 6px;
 }
 
@@ -318,6 +331,7 @@ body.join {
   font-size: 24px;
   font-weight: 900;
   letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .done-desc {
@@ -325,19 +339,19 @@ body.join {
   font-size: 14.5px;
   line-height: 1.6;
   font-weight: 500;
-  color: #7c6f58;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .done-answer {
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fbf3e2;
-  border: 1px solid rgba(217, 154, 31, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 15px;
   line-height: 1.5;
   font-weight: 600;
-  color: #5b4f3a;
+  color: rgba(255, 255, 255, 0.88);
   max-width: 100%;
   word-break: break-word;
 }
@@ -346,11 +360,17 @@ body.join {
   margin-top: 20px;
   padding: 12px 22px;
   border-radius: 999px;
-  border: 1.5px solid rgba(15, 23, 42, 0.14);
-  background: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
   font-size: 14px;
   font-weight: 800;
   color: var(--ink);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.again:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .again:active {
@@ -361,7 +381,7 @@ body.join {
   margin: 16px 0 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: #9a8a6d;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 /* ------------------------------------------------------------- foot */
@@ -370,7 +390,7 @@ body.join {
   text-align: center;
   font-size: 11.5px;
   font-weight: 600;
-  color: #a89a80;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .join-foot p {
@@ -391,7 +411,7 @@ body.join {
 }
 
 @media (min-height: 780px) {
- .panel {
+  .panel {
     padding: 26px 22px 22px;
   }
 

@@ -1,11 +1,12 @@
-/* 발표자 슬라이드 화면 */
+/* 발표자 슬라이드 화면 — 화이트 · 블랙 · 딥 네이비 */
 body.presenter {
   min-height: 100dvh;
   background:
-    radial-gradient(1100px 620px at 78% -10%, rgba(125, 211, 252, 0.16), transparent 62%),
-    radial-gradient(900px 560px at 8% 108%, rgba(245, 185, 66, 0.16), transparent 60%),
-    linear-gradient(160deg, #0b1020 0%, #111a31 55%, #0a0f1c 100%);
-  color: #f8fafc;
+    radial-gradient(1200px 680px at 50% -18%, rgba(62, 96, 156, 0.22), transparent 62%),
+    radial-gradient(900px 620px at 104% 108%, rgba(28, 52, 96, 0.35), transparent 64%),
+    linear-gradient(180deg, #0c1222 0%, #070b14 62%, #05080f 100%);
+  background-color: #070b14;
+  color: var(--ink);
   overflow: hidden;
 }
 
@@ -38,12 +39,12 @@ body.presenter {
   font-size: clamp(18px, 1.5vw, 24px);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--gold);
+  color: var(--ink);
 }
 
 .brand-sub {
   font-size: clamp(13px, 1vw, 16px);
-  color: rgba(248, 250, 252, 0.62);
+  color: var(--ink-mute);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -60,13 +61,16 @@ body.presenter {
   gap: 10px;
   padding: 7px 16px 7px 7px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: background 0.2s ease;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .join-card:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--line-strong);
 }
 
 .qr-btn {
@@ -79,7 +83,7 @@ body.presenter {
 .qr-btn:hover,
 .qr-btn:focus-visible {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.6);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
   outline: none;
 }
 
@@ -100,14 +104,14 @@ body.presenter {
 }
 
 .join-label {
-  color: rgba(248, 250, 252, 0.55);
+  color: var(--ink-mute);
   font-weight: 600;
 }
 
 .join-url {
   font-size: 14px;
   font-weight: 700;
-  color: var(--teal);
+  color: var(--accent);
   text-decoration: none;
   max-width: 240px;
   overflow: hidden;
@@ -120,11 +124,12 @@ body.presenter {
 }
 
 .join-total {
-  color: rgba(248, 250, 252, 0.7);
+  color: var(--ink-soft);
 }
 
 .join-total strong {
-  color: var(--gold);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .top-actions {
@@ -141,26 +146,28 @@ body.presenter {
   border-radius: 11px;
   font-size: 13px;
   font-weight: 700;
-  color: rgba(248, 250, 252, 0.86);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
+  background: var(--glass);
+  border: 1px solid var(--line);
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
   white-space: nowrap;
 }
 
 .ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--glass-strong);
+  border-color: var(--line-strong);
   color: #fff;
 }
 
 .ghost-btn.danger {
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.32);
+  color: var(--danger);
+  border-color: rgba(255, 143, 143, 0.3);
 }
 
 .ghost-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.18);
+  background: rgba(255, 143, 143, 0.16);
+  border-color: rgba(255, 143, 143, 0.5);
   color: #fff;
 }
 
@@ -170,7 +177,7 @@ body.presenter {
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: rgba(248, 250, 252, 0.55);
+  color: var(--ink-mute);
   padding: 0 4px;
 }
 
@@ -178,8 +185,8 @@ body.presenter {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #94a3b8;
-  box-shadow: 0 0 0 0 rgba(148, 163, 184, 0.5);
+  background: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.2);
 }
 
 .conn[data-state="live"] .conn-dot {
@@ -220,7 +227,7 @@ body.presenter {
   gap: 10px;
   font-size: clamp(12px, 0.95vw, 15px);
   font-weight: 700;
-  color: rgba(248, 250, 252, 0.55);
+  color: var(--ink-mute);
 }
 
 .qnum {
@@ -230,25 +237,26 @@ body.presenter {
   min-width: 44px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--gold);
-  color: #10182c;
+  background: #fff;
+  color: var(--navy-900);
   font-weight: 900;
   font-size: clamp(12px, 0.95vw, 15px);
   letter-spacing: 0.02em;
 }
 
 .qlabel {
-  color: rgba(248, 250, 252, 0.5);
+  color: var(--ink-mute);
 }
 
 .qcount {
   margin-left: auto;
-  color: rgba(248, 250, 252, 0.55);
+  color: var(--ink-mute);
 }
 
 .qcount strong {
-  color: var(--gold);
+  color: var(--ink);
   font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
 }
 
 .question {
@@ -257,6 +265,7 @@ body.presenter {
   line-height: 1.22;
   letter-spacing: -0.025em;
   font-weight: 800;
+  color: var(--ink);
 }
 
 .head-main {
@@ -279,8 +288,8 @@ body.presenter {
   padding: 4px;
   margin-top: 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
 }
 
 .vt-btn {
@@ -291,19 +300,19 @@ body.presenter {
   border-radius: 10px;
   font-size: clamp(12px, 1vw, 15px);
   font-weight: 800;
-  color: rgba(248, 250, 252, 0.6);
+  color: var(--ink-mute);
   white-space: nowrap;
-  transition: all 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .vt-btn:hover {
   color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--glass);
 }
 
 .vt-btn.is-active {
-  background: var(--gold);
-  color: #10182c;
+  background: #fff;
+  color: var(--navy-900);
 }
 
 .vt-ico {
@@ -314,7 +323,7 @@ body.presenter {
 .qhint {
   margin: 8px 0 0;
   font-size: clamp(13px, 1.05vw, 17px);
-  color: rgba(248, 250, 252, 0.48);
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .slide.enter .question,
@@ -370,7 +379,8 @@ body.presenter {
   line-height: 1.04;
   letter-spacing: -0.03em;
   white-space: nowrap;
-  text-shadow: 0 0.05em 0.26em rgba(3, 7, 18, 0.45);
+  /* 딥 네이비 바탕에서 또렷하게 떠 보이도록 */
+  text-shadow: 0 0.05em 0.24em rgba(2, 5, 12, 0.55);
   /* 새 단어·빈도 증가 시 스르륵 자리를 잡으며 커지도록 */
   transition:
     left 0.62s cubic-bezier(0.22, 1, 0.36, 1),
@@ -385,7 +395,7 @@ body.presenter {
 
 .cloud-word:hover,
 .cloud-word:focus-visible {
-  filter: brightness(1.14);
+  filter: brightness(1.16) saturate(1.05);
   outline: none;
 }
 
@@ -455,7 +465,7 @@ body.presenter {
   text-align: center;
   font-size: clamp(11px, 0.95vw, 15px);
   font-weight: 600;
-  color: rgba(248, 250, 252, 0.34);
+  color: rgba(255, 255, 255, 0.48);
 }
 
 .wc-tip {
@@ -463,15 +473,17 @@ body.presenter {
   transform: translate(-50%, -100%);
   padding: 7px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 13, 24, 0.94);
+  border: 1px solid var(--line-strong);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
   z-index: 55;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 /* --------------------------------------------------------------- cards */
@@ -503,27 +515,29 @@ body.presenter {
   padding: clamp(12px, 1.15vw, 20px) clamp(14px, 1.3vw, 22px);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 26px rgba(3, 7, 18, 0.28);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   animation: cardIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .card:hover {
-  border-color: rgba(125, 211, 252, 0.4);
+  border-color: rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.085);
 }
 
 .card.is-new {
-  border-color: rgba(245, 185, 66, 0.75);
-  box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.22), 0 16px 34px rgba(3, 7, 18, 0.32);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14), var(--shadow-soft);
 }
 
 .card-text {
   font-size: clamp(16px, 1.45vw, 26px);
   line-height: 1.38;
   font-weight: 600;
-  color: #f8fafc;
+  color: #fff;
   letter-spacing: -0.01em;
   padding-right: 18px;
 }
@@ -531,8 +545,9 @@ body.presenter {
 .card-time {
   margin-top: 8px;
   font-size: clamp(11px, 0.8vw, 13px);
-  color: rgba(248, 250, 252, 0.4);
+  color: rgba(255, 255, 255, 0.5);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .card-del {
@@ -547,9 +562,9 @@ body.presenter {
   justify-content: center;
   font-size: 17px;
   line-height: 1;
-  color: rgba(248, 250, 252, 0.55);
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(10, 15, 28, 0.65);
+  border: 1px solid var(--line);
   opacity: 0;
   transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
@@ -561,14 +576,15 @@ body.presenter {
 }
 
 .card-del:hover {
-  background: var(--danger);
-  color: #fff;
+  background: rgba(255, 143, 143, 0.9);
+  border-color: rgba(255, 143, 143, 0.9);
+  color: var(--navy-900);
 }
 
 /* 1번 문항은 키워드 카드 */
 .card.keyword-card {
-  background: linear-gradient(150deg, rgba(245, 185, 66, 0.16), rgba(255, 255, 255, 0.05));
-  border-color: rgba(245, 185, 66, 0.28);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .kw-tags {
@@ -580,13 +596,13 @@ body.presenter {
 .kw-tag {
   font-size: clamp(16px, 1.5vw, 27px);
   font-weight: 800;
-  color: #fde68a;
+  color: var(--accent);
   letter-spacing: -0.01em;
 }
 
 .kw-tag::before {
   content: "#";
-  color: rgba(245, 185, 66, 0.65);
+  color: rgba(255, 255, 255, 0.5);
   margin-right: 1px;
 }
 
@@ -619,7 +635,7 @@ body.presenter {
   background: #fff;
   padding: 10px;
   border-radius: 18px;
-  box-shadow: 0 18px 40px rgba(3, 7, 18, 0.4);
+  box-shadow: 0 18px 40px rgba(2, 5, 12, 0.5);
 }
 
 .empty-qr img {
@@ -631,11 +647,12 @@ body.presenter {
   margin: 10px 0 0;
   font-size: clamp(18px, 1.7vw, 26px);
   font-weight: 800;
+  color: var(--ink);
 }
 
 .empty-desc {
   margin: 0;
-  color: rgba(248, 250, 252, 0.55);
+  color: var(--ink-soft);
   font-size: clamp(13px, 1vw, 16px);
 }
 
@@ -643,7 +660,7 @@ body.presenter {
   margin: 4px 0 0;
   font-size: clamp(13px, 1.1vw, 17px);
   font-weight: 700;
-  color: var(--teal);
+  color: var(--accent);
 }
 
 /* -------------------------------------------------------------- footer */
@@ -661,17 +678,18 @@ body.presenter {
   border-radius: 12px;
   font-size: clamp(13px, 1vw, 16px);
   font-weight: 800;
-  color: #10182c;
-  background: var(--gold);
-  transition: filter 0.15s ease, opacity 0.15s ease;
+  color: var(--navy-900);
+  background: #fff;
+  transition: filter 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 }
 
 .nav-btn:hover {
-  filter: brightness(1.07);
+  background: var(--accent);
+  filter: brightness(1.02);
 }
 
 .nav-btn:disabled {
-  opacity: 0.28;
+  opacity: 0.26;
   cursor: not-allowed;
   filter: none;
 }
@@ -691,37 +709,37 @@ body.presenter {
   border-radius: 999px;
   font-size: clamp(12px, 0.95vw, 15px);
   font-weight: 800;
-  color: rgba(248, 250, 252, 0.5);
+  color: var(--ink-mute);
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.18s ease;
+  border: 1px solid var(--line);
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .dot:hover {
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--line-strong);
 }
 
 .dot .dot-n {
   font-size: 0.85em;
-  color: rgba(248, 250, 252, 0.45);
+  color: rgba(255, 255, 255, 0.45);
   font-variant-numeric: tabular-nums;
 }
 
 .dot.active {
-  background: rgba(245, 185, 66, 0.18);
-  border-color: rgba(245, 185, 66, 0.6);
-  color: #fde68a;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
 }
 
 .dot.active .dot-n {
-  color: var(--gold);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .keyhint {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(248, 250, 252, 0.32);
+  color: rgba(255, 255, 255, 0.45);
   white-space: nowrap;
 }
 
@@ -730,7 +748,8 @@ body.presenter {
 .qr-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(4, 8, 18, 0.88);
+  background: rgba(4, 8, 18, 0.9);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -740,11 +759,11 @@ body.presenter {
 
 .qr-sheet {
   background: #fff;
-  color: var(--ink);
+  color: var(--paper-ink);
   border-radius: 26px;
   padding: 26px 34px 22px;
   text-align: center;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   max-width: min(92vw, 640px);
 }
 
@@ -764,14 +783,19 @@ body.presenter {
   margin: 12px 0 16px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--paper-soft);
   word-break: break-all;
 }
 
 .qr-sheet .ghost-btn {
-  background: var(--ink);
+  background: var(--paper-ink);
   color: #fff;
-  border-color: var(--ink);
+  border-color: var(--paper-ink);
+}
+
+.qr-sheet .ghost-btn:hover {
+  background: #1b2740;
+  border-color: #1b2740;
 }
 
 /* --------------------------------------------------------- narrow */

@@ -1,16 +1,46 @@
-/* 공통 토큰 · 리셋 · 한국어 폰트 스택 */
+/* 공통 토큰 · 리셋 · 한국어 폰트 스택
+   디자인 기준: 화이트 · 블랙 · 딥 네이비 (골드/노랑 계열 없음) */
 :root {
   --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
     system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --ink: #0f172a;
-  --ink-soft: #475569;
-  --line: #e2e8f0;
-  --gold: #f5b942;
-  --gold-deep: #d99a1f;
-  --navy: #0b1020;
-  --teal: #7dd3fc;
-  --danger: #ef4444;
-  color-scheme: light;
+
+  /* 딥 네이비 · 블랙 바탕 */
+  --navy-950: #05080f;
+  --navy-900: #070b14;
+  --navy-850: #0a0f1c;
+  --navy-800: #0c1222;
+  --navy-700: #121b30;
+
+  /* 화이트 텍스트 3단 */
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.7);
+  --ink-mute: rgba(255, 255, 255, 0.55);
+
+  /* 화이트 라인 · 유리 */
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-strong: rgba(255, 255, 255, 0.15);
+
+  /* 포인트: 화이트 · 쿨 실버 · 스카이 네이비 */
+  --accent: #e8eef8;
+  --accent-silver: #c3cede;
+  --accent-sky: #9fc9e8;
+  --danger: #ff8f8f;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  /* 밝은 종이(리포트·QR 시트) 위에서 쓰는 잉크 */
+  --paper-ink: #0b1222;
+  --paper-soft: #4c5a70;
+  --paper-line: #e2e8f0;
+
+  --shadow-deep: 0 18px 40px rgba(2, 5, 12, 0.45);
+  --shadow-soft: 0 10px 24px rgba(2, 5, 12, 0.3);
+
+  color-scheme: dark;
 }
 
 * {
@@ -29,6 +59,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  background-color: var(--navy-900);
+  color: var(--ink);
 }
 
 button,
@@ -68,6 +100,24 @@ img {
   white-space: nowrap;
 }
 
+::selection {
+  background: rgba(232, 238, 248, 0.9);
+  color: var(--navy-900);
+}
+
+/* 포커스는 화이트 링 하나로 통일 */
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+/* 입력창은 자체 포커스 링(테두리 + 글로우)을 씁니다 */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -75,11 +125,14 @@ img {
   transform: translate(-50%, 12px);
   padding: 12px 20px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(12, 18, 34, 0.92);
+  border: 1px solid var(--line-strong);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   opacity: 0;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 60;

@@ -105,11 +105,14 @@
 
   /* ------------------------------------------------------------ cloud */
 
+  /* 다채롭고 화사한 24색 — 딥 네이비 바탕에서 보석처럼 대비되는 비비드·파스텔 팔레트 */
   const PALETTE = [
-    '#7dd3fc', '#5eead4', '#f9a8d4', '#fda4af', '#c4b5fd',
-    '#fcd34d', '#6ee7b7', '#f0abfc', '#93c5fd', '#fbbf24',
-    '#a7f3d0', '#fca5a5', '#a5b4fc', '#67e8f9', '#fde68a',
-    '#86efac', '#fbcfe8', '#c7d2fe', '#fdba74', '#99f6e4'
+    '#7dd3fc', '#38bdf8', '#5eead4', '#34d399',
+    '#a3e635', '#fde047', '#fbbf24', '#fdba74',
+    '#fb923c', '#fb7185', '#f472b6', '#e879f9',
+    '#c084fc', '#a78bfa', '#818cf8', '#93c5fd',
+    '#67e8f9', '#2dd4bf', '#86efac', '#fda4af',
+    '#fbcfe8', '#c7d2fe', '#fde68a', '#bef264'
   ];
 
   const cloudNodes = new Map(); // keyword(lower) -> { el, textEl, badgeEl, count, keyword }
