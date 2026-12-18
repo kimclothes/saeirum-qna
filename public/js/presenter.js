@@ -387,10 +387,11 @@
     '#7e22ce', '#a21caf', '#be185d', '#be123c'
   ];
 
-  const cloudNodes = new Map(); // keyword(lower) -> { el, textEl, badgeEl, count, keyword }
+  const cloudNodes = new Map(); // keyword(lower) -> { el, textEl, count, keyword }
   const wordColors = new Map(); // keyword(lower) -> color
   const colorUse = new Map(); // color -> 사용 횟수
   let tipTimer = null;
+  let tipNode = null;
   let layoutState = { container: { w: 0, h: 0 }, scale: 1, gap: 0, items: [], centerWord: null };
 
   function hashString(text) {
@@ -524,18 +525,15 @@
     return lines;
   }
 
-  /** 단어(구절) 하나가 차지하는 박스(배지·여백 포함). 겹침 판정과 배치에 같은 값을 씁니다. */
+  /** 단어(구절) 하나가 차지하는 박스(여백 포함). 겹침 판정과 배치에 같은 값을 씁니다.
+   *  ×N 배지를 없앴으므로 단어 자체의 글자 폭만으로 박스를 계산합니다. */
   function boxFor(item, px, maxLineW) {
     const lines = wrapKeyword(item.keyword, px, maxLineW);
     const textW = Math.max(...lines.map((line) => textWidth(line, px)));
-    const badgeW =
-      item.count >= 2
-        ? textWidth(`×${item.count}`, Math.max(8, px * 0.34)) + px * 0.2
-        : 0;
     return {
       px,
       lines,
-      w: Math.max(px * 1.1, textW + px * 0.14 + badgeW) * 1.05,
+      w: Math.max(px * 1.1, textW + px * 0.14) * 1.05,
       h: lines.length * px * 1.12
     };
   }
@@ -691,9 +689,13 @@
       guard += 1;
     }
 
-    // 그룹 전체의 중심이 컨테이너 정중앙에 오도록 오프셋 보정
-    const dx = pad + (availW - layout.bbox.w) / 2 - layout.bbox.left;
-    const dy = pad + (availH - layout.bbox.h) / 2 - layout.bbox.top;
+    // 그룹 전체가 컨테이너 안에 들어오도록 하되, 여유가 있는 축에서는
+    // 1위 단어(나선 중심, spot=0)를 컨테이너 정중앙에 맞춥니다.
+    // (그룹이 꽉 채운 축에서는 클램프되어 컨테이너 밖으로 나가지 않습니다.)
+    const centerX = pad + availW / 2;
+    const centerY = pad + availH / 2;
+    const dx = clamp(pad - layout.bbox.left, centerX, width - pad - layout.bbox.right);
+    const dy = clamp(pad - layout.bbox.top, centerY, height - pad - layout.bbox.bottom);
 
     const items = list.map((item, i) => {
       const spot = layout.placed[i];
@@ -714,23 +716,34 @@
   }
 
   function tipText(node) {
-    return `‘${node.keyword}’ · ${node.count}회 언급`;
+    return `‘${node.keyword}’ · ${node.count}회`;
   }
 
-  function showTip(el, node) {
+  /** 단어 위에 뜨는 횟수 툴팁. hover(pointerenter)에서는 머무는 동안 계속 보이고,
+   *  터치·클릭으로 열었을 때만 잠시 뒤 자동으로 닫힙니다. */
+  function showTip(el, node, { autoHide = false } = {}) {
     const tip = $('wcTip');
+    tipNode = node;
     tip.textContent = tipText(node);
     tip.hidden = false;
     const rect = el.getBoundingClientRect();
-    tip.style.left = `${Math.round(clamp(16, rect.left + rect.width / 2, window.innerWidth - 16))}px`;
-    tip.style.top = `${Math.round(Math.max(16, rect.top - 10))}px`;
+    const tipW = tip.offsetWidth || 0;
+    const margin = tipW ? tipW / 2 + 8 : 16;
+    const left = clamp(margin, rect.left + rect.width / 2, window.innerWidth - margin);
+    tip.style.left = `${Math.round(left)}px`;
+    const below = rect.top < 56;
+    tip.classList.toggle('is-below', below);
+    tip.style.top = `${Math.round(below ? Math.max(8, rect.bottom + 10) : Math.max(8, rect.top - 10))}px`;
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(hideTip, 2800);
+    if (autoHide) tipTimer = setTimeout(hideTip, 2800);
   }
 
   function hideTip() {
     clearTimeout(tipTimer);
-    $('wcTip').hidden = true;
+    tipNode = null;
+    const tip = $('wcTip');
+    tip.hidden = true;
+    tip.classList.remove('is-below');
   }
 
   function pulseWord(node) {
@@ -751,19 +764,16 @@
     textEl.className = 'cw-text';
     textEl.textContent = item.keyword;
 
-    const badgeEl = document.createElement('span');
-    badgeEl.className = 'cw-badge';
-    badgeEl.setAttribute('aria-hidden', 'true');
+    // 단어 옆 ×N 배지는 표시하지 않습니다. 횟수는 hover 툴팁으로만 보입니다.
+    el.append(textEl);
 
-    el.append(textEl, badgeEl);
-
-    const node = { el, textEl, badgeEl, count: null, keyword: item.keyword };
+    const node = { el, textEl, count: null, keyword: item.keyword };
 
     el.addEventListener('pointerenter', () => showTip(el, node));
     el.addEventListener('pointerleave', hideTip);
     el.addEventListener('focus', () => showTip(el, node));
     el.addEventListener('blur', hideTip);
-    el.addEventListener('click', () => showTip(el, node));
+    el.addEventListener('click', () => showTip(el, node, { autoHide: true }));
 
     return node;
   }
@@ -771,11 +781,9 @@
   function applyWord(node, item) {
     node.el.style.color = colorFor(item.keyword);
     node.el.dataset.count = String(item.count);
-    node.el.title = tipText({ keyword: item.keyword, count: item.count });
-    node.el.setAttribute('aria-label', `${item.keyword}, ${item.count}회 언급`);
-
-    node.badgeEl.textContent = item.count >= 2 ? `×${item.count}` : '';
-    node.badgeEl.hidden = item.count < 2;
+    node.el.setAttribute('aria-label', `${item.keyword}, ${item.count}회`);
+    // hover 툴팁이 떠 있는 단어의 횟수가 바뀌면 툴팁 숫자도 바로 갱신합니다.
+    if (tipNode === node) $('wcTip').textContent = tipText({ keyword: item.keyword, count: item.count });
   }
 
   function clearCloud() {

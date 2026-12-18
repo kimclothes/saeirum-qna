@@ -15,7 +15,40 @@
   let submitting = false;
   let answeredQuestionId = null;
 
+  /* 모바일 한글 IME 조합(composition) 상태.
+     마지막 음절이 조합 중일 때 전송하면 그 글자가 빠진 채 읽힐 수 있어(예: '하나님' → '하나')
+     조합이 확정(compositionend)된 뒤에 전송하고, 조합 중에는 input.value를 건드리지 않습니다. */
+  const ime = {
+    composing: false,
+    data: '',
+    pendingSubmit: false,
+    timer: null
+  };
+
   const codePoints = (text) => Array.from(String(text || '')).length;
+
+  /** 조합 중인 글자(compositionupdate.data)가 value에 아직 반영되지 않은 브라우저(iOS Safari 등)를
+   *  대비해 실제 입력값을 만듭니다. value에 이미 들어 있으면 그대로 돌려줍니다. */
+  function composedValue(input) {
+    const value = input.value;
+    if (!ime.composing || !ime.data || value.endsWith(ime.data)) return value;
+    const pos =
+      typeof input.selectionEnd === 'number' && input.selectionEnd >= 0 && input.selectionEnd <= value.length
+        ? input.selectionEnd
+        : value.length;
+    return value.slice(0, pos) + ime.data + value.slice(pos);
+  }
+
+  /** 조합 중이 아닐 때만 글자 수 제한을 적용합니다. (조합 중 value 재할당은 조합을 깨뜨립니다) */
+  function clampInputValue() {
+    if (ime.composing) return;
+    const input = $('answerInput');
+    const q = currentQuestion();
+    const max = (q && q.maxLength) || 100;
+    if (codePoints(input.value) > max) {
+      input.value = Array.from(input.value).slice(0, max).join('');
+    }
+  }
 
   function currentQuestion() {
     return state.questions[state.current] || state.questions[0] || null;
@@ -92,18 +125,23 @@
     const q = currentQuestion();
     const max = (q && q.maxLength) || 100;
     const input = $('answerInput');
-    const len = codePoints(input.value);
+    const value = composedValue(input);
+    const len = codePoints(value);
     const counter = $('counter');
     counter.textContent = String(len);
     const wrap = counter.parentElement;
     wrap.classList.toggle('near', len >= max - 10 && len < max);
     wrap.classList.toggle('full', len >= max);
-    $('submitBtn').disabled = submitting || input.value.trim().length === 0;
+    $('submitBtn').disabled = submitting || value.trim().length === 0;
   }
 
   function showForm() {
     $('doneView').hidden = true;
     $('formView').hidden = false;
+    ime.composing = false;
+    ime.data = '';
+    ime.pendingSubmit = false;
+    clearTimeout(ime.timer);
     $('answerInput').value = '';
     updateCounter();
     setTimeout(() => {
@@ -123,21 +161,25 @@
 
   /* ----------------------------------------------------------- actions */
 
-  async function submit(event) {
-    event.preventDefault();
-    if (submitting) return;
-
-    const q = currentQuestion();
-    if (!q) return;
-
+  /** 현재 입력값을 전송용 텍스트로 정리합니다. (조합 중인 마지막 글자 포함) */
+  function readAnswerText() {
     const input = $('answerInput');
     // 줄바꿈은 키워드 구분자로 쓰이므로 살리고, 공백·탭만 정리합니다.
-    const text = input.value
+    return composedValue(input)
       .replace(/\r\n?/g, '\n')
       .split('\n')
       .map((line) => line.replace(/[ \t\f\v\u00A0]+/g, ' ').trim())
       .filter(Boolean)
       .join('\n');
+  }
+
+  async function sendAnswer() {
+    if (submitting) return;
+
+    const q = currentQuestion();
+    if (!q) return;
+
+    const text = readAnswerText();
     if (!text) {
       toast('답변을 먼저 적어 주세요');
       return;
@@ -168,6 +210,37 @@
       btn.textContent = '답변 보내기';
       updateCounter();
     }
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    if (submitting) return;
+
+    const input = $('answerInput');
+    if (ime.composing || input.isComposing) {
+      // 조합 중 전송(버튼 터치 등): 조합이 확정된 뒤로 미룹니다.
+      ime.pendingSubmit = true;
+      clearTimeout(ime.timer);
+      ime.timer = setTimeout(() => {
+        // compositionend가 오지 않는 환경을 위한 안전장치: 조합 중인 글자를 합쳐 전송합니다.
+        if (!ime.pendingSubmit) return;
+        ime.pendingSubmit = false;
+        if (submitting) return;
+        if (ime.composing) {
+          // 아직 조합 중이면 조합 중인 글자를 합쳐서(composedValue) 전송합니다.
+          sendAnswer();
+          ime.composing = false;
+          ime.data = '';
+        } else {
+          sendAnswer();
+        }
+      }, 200);
+      // 일부 모바일 브라우저는 입력창에서 포커스가 빠질 때 조합을 확정합니다.
+      if (document.activeElement === input && typeof input.blur === 'function') input.blur();
+      return;
+    }
+
+    sendAnswer();
   }
 
   /* --------------------------------------------------------------- SSE */
@@ -299,20 +372,42 @@
     $('againBtn').addEventListener('click', showForm);
 
     const input = $('answerInput');
-    input.addEventListener('input', () => {
-      const q = currentQuestion();
-      const max = (q && q.maxLength) || 100;
-      if (codePoints(input.value) > max) {
-        input.value = Array.from(input.value).slice(0, max).join('');
+    input.addEventListener('compositionstart', () => {
+      ime.composing = true;
+      ime.data = '';
+    });
+    input.addEventListener('compositionupdate', (event) => {
+      ime.data = event.data || '';
+      updateCounter();
+    });
+    input.addEventListener('compositionend', () => {
+      ime.composing = false;
+      ime.data = '';
+      // 조합이 끝난 뒤에야 글자 수 제한을 적용합니다.
+      clampInputValue();
+      updateCounter();
+      if (ime.pendingSubmit) {
+        ime.pendingSubmit = false;
+        clearTimeout(ime.timer);
+        // Safari 등은 compositionend 직후 value가 확정되는 경우가 있어 한 박자 뒤에 읽습니다.
+        setTimeout(() => {
+          if (!ime.composing && !submitting) sendAnswer();
+        }, 0);
       }
+    });
+
+    input.addEventListener('input', () => {
+      // 조합 중에는 value를 다시 쓰지 않습니다(조합 취소·마지막 글자 유실 방지).
+      if (!ime.composing && !input.isComposing) clampInputValue();
       updateCounter();
     });
 
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-        event.preventDefault();
-        if (input.value.trim()) submit(event);
-      }
+      if (event.key !== 'Enter' || event.shiftKey) return;
+      // 조합 중 Enter(모바일에서 keyCode 229 포함)는 조합 확정용이므로 전송하지 않습니다.
+      if (event.isComposing || event.keyCode === 229 || ime.composing) return;
+      event.preventDefault();
+      if (composedValue(input).trim()) submit(event);
     });
 
     // 입력 중 화면이 위로 튀지 않도록

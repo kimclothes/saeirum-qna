@@ -425,15 +425,6 @@ body.presenter {
   display: block;
 }
 
-.cw-badge {
-  font-size: 0.34em;
-  font-weight: 900;
-  letter-spacing: 0;
-  opacity: 0.78;
-  transform: translateY(-0.12em);
-  font-variant-numeric: tabular-nums;
-}
-
 @keyframes wordIn {
   from {
     opacity: 0;
@@ -479,6 +470,10 @@ body.presenter {
   pointer-events: none;
   z-index: 55;
   box-shadow: var(--shadow-soft);
+}
+
+.wc-tip.is-below {
+  transform: translate(-50%, 0);
 }
 
 /* --------------------------------------------------------------- cards */
@@ -626,14 +621,15 @@ body.presenter {
 
 .empty-qr {
   background: #ffffff;
-  padding: 10px;
-  border-radius: 18px;
+  padding: 12px;
+  border-radius: 20px;
   border: 1px solid var(--line);
   box-shadow: var(--shadow-soft);
 }
 
+/* 기존 clamp(130px, 15vh, 210px) 대비 정확히 1.2배(20% 확대) */
 .empty-qr img {
-  width: clamp(130px, 15vh, 210px);
+  width: clamp(156px, 18vh, 252px);
   height: auto;
 }
 
