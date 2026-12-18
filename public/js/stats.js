@@ -152,7 +152,7 @@
     source.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
-        if (['response', 'delete', 'reset'].includes(payload.type)) {
+        if (['response', 'delete', 'reset', 'questions'].includes(payload.type)) {
           pending = true;
           $('stale').hidden = false;
         }

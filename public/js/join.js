@@ -213,6 +213,36 @@
       return;
     }
 
+    if (payload.type === 'questions') {
+      const before = currentQuestion();
+      if (Array.isArray(payload.questions)) state.questions = payload.questions;
+      if (payload.counts) state.counts = payload.counts;
+      if (typeof payload.total === 'number') state.total = payload.total;
+      if (!state.questions.length) return;
+
+      let nextIndex = typeof payload.currentQuestion === 'number' ? payload.currentQuestion : state.current;
+      nextIndex = Math.max(0, Math.min(nextIndex, state.questions.length - 1));
+      state.current = nextIndex;
+
+      if (answeredQuestionId && !state.questions.some((q) => q.id === answeredQuestionId)) {
+        answeredQuestionId = null;
+      }
+
+      const after = currentQuestion();
+      const changed = !before || !after || before.id !== after.id;
+      renderQuestion();
+
+      if (changed) {
+        // 다른 문항으로 바뀌었거나 현재 문항이 삭제된 경우: 입력 화면으로 되돌립니다.
+        showForm();
+        toast('질문이 바뀌었어요');
+      } else {
+        // 같은 문항의 문구만 수정된 경우: 입력 중인 내용은 그대로 둡니다.
+        toast('질문이 업데이트됐어요');
+      }
+      return;
+    }
+
     if (payload.type === 'reset') {
       state.counts = payload.counts || {};
       state.total = 0;

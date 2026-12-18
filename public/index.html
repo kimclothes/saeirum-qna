@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>새이룸 청년부 연말 Q&amp;A · 발표자 화면</title>
-  <meta name="theme-color" content="#070b14">
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/presenter.css">
 </head>
@@ -32,6 +32,7 @@
           <span class="conn" id="conn" data-state="connecting" title="실시간 연결 상태">
             <span class="conn-dot"></span><span class="conn-text">연결 중</span>
           </span>
+          <button class="ghost-btn" id="btnEditQuestions" type="button" title="문항 수정 · 추가 · 삭제">문항 편집</button>
           <button class="ghost-btn" id="btnRefresh" type="button" title="최신 상태로 새로고침">새로고침</button>
           <button class="ghost-btn" id="btnFullscreen" type="button" title="전체화면 (F)">전체화면</button>
           <a class="ghost-btn" href="/stats" target="_blank" rel="noopener">통계</a>
@@ -94,6 +95,32 @@
       <img id="qrBig" alt="참여 링크 큰 QR 코드">
       <p class="qr-url" id="qrUrl"></p>
       <button class="ghost-btn" id="qrClose" type="button">닫기</button>
+    </div>
+  </div>
+
+  <div class="qe-overlay" id="qeOverlay" hidden>
+    <div class="qe-sheet" role="dialog" aria-modal="true" aria-labelledby="qeTitle">
+      <header class="qe-head">
+        <div>
+          <p class="qe-eyebrow">발표자 도구</p>
+          <h2 class="qe-title" id="qeTitle">문항 편집</h2>
+        </div>
+        <button class="qe-close" id="qeClose" type="button" aria-label="문항 편집 닫기">×</button>
+      </header>
+      <p class="qe-desc">
+        문항을 수정하고 저장하면 발표자 화면과 참여자 화면에 바로 반영됩니다.
+        문항을 삭제하면 그 문항에 모인 응답도 함께 지워집니다.
+      </p>
+      <div class="qe-list" id="qeList"></div>
+      <div class="qe-add-row">
+        <button class="qe-add" id="qeAdd" type="button">+ 문항 추가</button>
+        <span class="qe-count" id="qeCount"></span>
+      </div>
+      <p class="qe-error" id="qeError" role="alert" hidden></p>
+      <footer class="qe-foot">
+        <button class="ghost-btn" id="qeCancel" type="button">취소</button>
+        <button class="qe-save" id="qeSave" type="button">저장</button>
+      </footer>
     </div>
   </div>
 

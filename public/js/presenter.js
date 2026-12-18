@@ -24,6 +24,277 @@
   let lastNewId = null;
   let lastSignature = null;
 
+  /* 발표자 전용 문항 편집 상태 */
+  const editState = { draft: [], saving: false };
+  const EDIT_LIMITS = { label: 20, title: 120, short: 40, hint: 240, placeholder: 80, maxQuestions: 12 };
+  const EDIT_FIELDS = ['label', 'title', 'short', 'hint', 'placeholder', 'maxLength', 'keywordsOnly'];
+
+  /* --------------------------------------------------- 문항 편집 (발표자 전용) */
+
+  function blankQuestion() {
+    return {
+      id: null,
+      label: '',
+      title: '',
+      short: '',
+      hint: '',
+      placeholder: '',
+      maxLength: 100,
+      keywordsOnly: false
+    };
+  }
+
+  function draftFromState() {
+    return state.questions.map((q) => ({
+      id: q.id || null,
+      label: q.label || '',
+      title: q.title || '',
+      short: q.short || '',
+      hint: q.hint || '',
+      placeholder: q.placeholder || '',
+      maxLength: q.maxLength || 100,
+      keywordsOnly: !!q.keywordsOnly
+    }));
+  }
+
+  function editorField(caption, input, extraClass) {
+    const wrap = document.createElement('label');
+    wrap.className = 'qe-field' + (extraClass ? ` ${extraClass}` : '');
+    const cap = document.createElement('span');
+    cap.className = 'qe-field-label';
+    cap.textContent = caption;
+    wrap.append(cap, input);
+    return wrap;
+  }
+
+  function makeEditorInput(q, key, attrs) {
+    const input = document.createElement('input');
+    input.type = attrs.type || 'text';
+    input.className = 'qe-input' + (attrs.className ? ` ${attrs.className}` : '');
+    input.value = q[key] == null ? '' : String(q[key]);
+    if (attrs.maxLength) input.maxLength = attrs.maxLength;
+    if (attrs.min !== undefined) input.min = String(attrs.min);
+    if (attrs.max !== undefined) input.max = String(attrs.max);
+    if (attrs.placeholder) input.placeholder = attrs.placeholder;
+    if (attrs.ariaLabel) input.setAttribute('aria-label', attrs.ariaLabel);
+    input.addEventListener('input', () => {
+      q[key] = key === 'maxLength' ? input.value : input.value;
+    });
+    return input;
+  }
+
+  function renderEditor() {
+    const list = $('qeList');
+    list.textContent = '';
+
+    editState.draft.forEach((q, i) => {
+      const card = document.createElement('section');
+      card.className = 'qe-card';
+      card.dataset.index = String(i);
+
+      const head = document.createElement('div');
+      head.className = 'qe-card-head';
+      const badge = document.createElement('span');
+      badge.className = 'qe-qnum';
+      badge.textContent = `Q${i + 1}`;
+      const idTag = document.createElement('span');
+      idTag.className = 'qe-id';
+      idTag.textContent = q.id ? `ID ${q.id}` : '새 문항';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'qe-del';
+      del.textContent = '삭제';
+      del.disabled = editState.draft.length <= 1;
+      del.setAttribute('aria-label', `${i + 1}번 문항 삭제`);
+      del.addEventListener('click', () => {
+        if (editState.draft.length <= 1) return;
+        editState.draft.splice(i, 1);
+        renderEditor();
+      });
+      head.append(badge, idTag, del);
+
+      const grid = document.createElement('div');
+      grid.className = 'qe-grid';
+
+      const titleInput = makeEditorInput(q, 'title', {
+        maxLength: EDIT_LIMITS.title,
+        className: 'qe-input-title',
+        placeholder: '참여자에게 보여 줄 질문 문구',
+        ariaLabel: `${i + 1}번 문항 질문 문구`
+      });
+      grid.appendChild(editorField('질문 문구 *', titleInput));
+
+      const row = document.createElement('div');
+      row.className = 'qe-row';
+      row.append(
+        editorField(
+          '짧은 이름 (배지)',
+          makeEditorInput(q, 'label', {
+            maxLength: EDIT_LIMITS.label,
+            placeholder: '예: 키워드, 기억, 소망',
+            ariaLabel: `${i + 1}번 문항 짧은 이름`
+          })
+        ),
+        editorField(
+          '짧은 제목',
+          makeEditorInput(q, 'short', {
+            maxLength: EDIT_LIMITS.short,
+            placeholder: '비워 두면 질문 문구를 줄여 사용',
+            ariaLabel: `${i + 1}번 문항 짧은 제목`
+          })
+        )
+      );
+      grid.appendChild(row);
+
+      grid.appendChild(
+        editorField(
+          '안내 문구',
+          makeEditorInput(q, 'hint', {
+            maxLength: EDIT_LIMITS.hint,
+            placeholder: '참여자 화면 질문 아래 안내 문구',
+            ariaLabel: `${i + 1}번 문항 안내 문구`
+          })
+        )
+      );
+
+      grid.appendChild(
+        editorField(
+          '입력창 예시 (placeholder)',
+          makeEditorInput(q, 'placeholder', {
+            maxLength: EDIT_LIMITS.placeholder,
+            placeholder: '예: 감사, 겨울 수련회, 기도',
+            ariaLabel: `${i + 1}번 문항 입력 예시`
+          })
+        )
+      );
+
+      const row2 = document.createElement('div');
+      row2.className = 'qe-row';
+      const maxInput = makeEditorInput(q, 'maxLength', {
+        type: 'number',
+        min: 10,
+        max: 200,
+        className: 'qe-input-num',
+        ariaLabel: `${i + 1}번 문항 글자 수 제한`
+      });
+      const kwWrap = document.createElement('label');
+      kwWrap.className = 'qe-check';
+      const kw = document.createElement('input');
+      kw.type = 'checkbox';
+      kw.checked = !!q.keywordsOnly;
+      kw.addEventListener('change', () => {
+        q.keywordsOnly = kw.checked;
+      });
+      const kwText = document.createElement('span');
+      kwText.textContent = '카드 목록에서 키워드 태그로 표시 (1번 키워드 문항용)';
+      kwWrap.append(kw, kwText);
+      row2.append(editorField('글자 수 제한 (10~200자)', maxInput), kwWrap);
+      grid.appendChild(row2);
+
+      card.append(head, grid);
+      list.appendChild(card);
+    });
+
+    $('qeCount').textContent = `${editState.draft.length} / ${EDIT_LIMITS.maxQuestions}개 문항`;
+    $('qeAdd').disabled = editState.draft.length >= EDIT_LIMITS.maxQuestions;
+    $('qeError').hidden = true;
+    $('qeError').textContent = '';
+  }
+
+  function openEditor() {
+    editState.draft = draftFromState();
+    renderEditor();
+    $('qeOverlay').hidden = false;
+    setTimeout(() => {
+      const first = $('qeList').querySelector('.qe-input');
+      if (first) first.focus();
+    }, 30);
+  }
+
+  function closeEditor() {
+    editState.draft = [];
+    $('qeOverlay').hidden = true;
+    hideTip();
+  }
+
+  function editorError(message) {
+    const box = $('qeError');
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function validateDraft() {
+    for (let i = 0; i < editState.draft.length; i += 1) {
+      const q = editState.draft[i];
+      if (!String(q.title || '').trim()) return `${i + 1}번째 문항의 질문 문구를 입력해 주세요.`;
+      if (String(q.title).trim().length > EDIT_LIMITS.title) {
+        return `${i + 1}번째 문항의 질문 문구는 ${EDIT_LIMITS.title}자까지 입력할 수 있습니다.`;
+      }
+      const max = Number(q.maxLength);
+      if (!Number.isInteger(max) || max < 10 || max > 200) {
+        return `${i + 1}번째 문항의 글자 수 제한은 10~200 사이의 숫자로 입력해 주세요.`;
+      }
+    }
+    return '';
+  }
+
+  function applyQuestionsPayload(payload) {
+    if (Array.isArray(payload.questions)) state.questions = payload.questions;
+    if (typeof payload.currentQuestion === 'number') state.current = payload.currentQuestion;
+    if (payload.counts) state.counts = payload.counts;
+    if (typeof payload.total === 'number') state.total = payload.total;
+    if (payload.keywordsByQuestion) state.keywordsByQuestion = { ...payload.keywordsByQuestion };
+    if (state.questions.length) {
+      state.current = clamp(0, state.current, state.questions.length - 1);
+    }
+    const validIds = new Set(state.questions.map((q) => q.id));
+    state.responses = (state.responses || []).filter((r) => validIds.has(r.questionId));
+  }
+
+  async function saveEditor() {
+    if (editState.saving) return;
+    const error = validateDraft();
+    if (error) {
+      editorError(error);
+      return;
+    }
+
+    editState.saving = true;
+    const btn = $('qeSave');
+    btn.disabled = true;
+    btn.textContent = '저장 중…';
+    try {
+      const payload = {
+        questions: editState.draft.map((q) => {
+          const out = {
+            label: String(q.label || '').trim(),
+            title: String(q.title || '').trim(),
+            short: String(q.short || '').trim(),
+            hint: String(q.hint || '').trim(),
+            placeholder: String(q.placeholder || '').trim(),
+            maxLength: Number(q.maxLength),
+            keywordsOnly: !!q.keywordsOnly
+          };
+          if (q.id) out.id = q.id;
+          return out;
+        })
+      };
+      const result = await api('/api/questions', { method: 'PUT', body: JSON.stringify(payload) });
+      applyQuestionsPayload(result);
+      lastNewId = null;
+      renderAll();
+      const removed = Number(result.removedResponses) || 0;
+      closeEditor();
+      toast(removed > 0 ? `문항을 저장했어요 (삭제된 문항의 응답 ${removed}개 정리)` : '문항을 저장했어요');
+    } catch (err) {
+      editorError(err.message || '문항을 저장하지 못했습니다.');
+    } finally {
+      editState.saving = false;
+      btn.disabled = false;
+      btn.textContent = '저장';
+    }
+  }
+
   /* ------------------------------------------------------------ utils */
 
   // 서버(lib/keywords.js)와 같은 구분자만 사용합니다. 띄어쓰기로는 나누지 않습니다.
@@ -105,14 +376,15 @@
 
   /* ------------------------------------------------------------ cloud */
 
-  /* 다채롭고 화사한 24색 — 딥 네이비 바탕에서 보석처럼 대비되는 비비드·파스텔 팔레트 */
+  /* 다채로운 24색 — 화이트 바탕 위에서 대비 4.5:1 이상(최저 약 5.0:1)을 확보하는
+     비비드·딥 컬러 팔레트 (빨강 → 주황 → 노랑 → 초록 → 청록 → 파랑 → 보라 → 분홍) */
   const PALETTE = [
-    '#7dd3fc', '#38bdf8', '#5eead4', '#34d399',
-    '#a3e635', '#fde047', '#fbbf24', '#fdba74',
-    '#fb923c', '#fb7185', '#f472b6', '#e879f9',
-    '#c084fc', '#a78bfa', '#818cf8', '#93c5fd',
-    '#67e8f9', '#2dd4bf', '#86efac', '#fda4af',
-    '#fbcfe8', '#c7d2fe', '#fde68a', '#bef264'
+    '#b91c1c', '#c2410c', '#9a3412', '#b45309',
+    '#854d0e', '#4d7c0f', '#15803d', '#166534',
+    '#047857', '#065f46', '#0f766e', '#115e59',
+    '#0e7490', '#155e75', '#0369a1', '#0c4a6e',
+    '#1d4ed8', '#3730a3', '#4f46e5', '#6d28d9',
+    '#7e22ce', '#a21caf', '#be185d', '#be123c'
   ];
 
   const cloudNodes = new Map(); // keyword(lower) -> { el, textEl, badgeEl, count, keyword }
@@ -936,6 +1208,12 @@
         refreshCounts(payload.counts, payload.total);
         renderAll();
         break;
+      case 'questions':
+        applyQuestionsPayload(payload);
+        lastNewId = null;
+        renderAll();
+        if ($('qeOverlay').hidden) toast('문항이 수정되었어요');
+        break;
       default:
         break;
     }
@@ -975,11 +1253,13 @@
         const signature = JSON.stringify([
           data.currentQuestion,
           data.total,
-          data.keywordsByQuestion || data.keywords
+          data.keywordsByQuestion || data.keywords,
+          data.questions
         ]);
         if (signature === lastSignature) return;
         lastSignature = signature;
 
+        const questionsChanged = JSON.stringify(data.questions) !== JSON.stringify(state.questions);
         const questionChanged = data.currentQuestion !== state.current;
         state.questions = data.questions;
         state.current = data.currentQuestion;
@@ -988,7 +1268,7 @@
         state.responses = data.responses;
         state.keywordsByQuestion = data.keywordsByQuestion || {};
 
-        if (questionChanged) {
+        if (questionChanged || questionsChanged) {
           lastNewId = null;
           renderAll();
         } else {
@@ -1023,7 +1303,8 @@
       lastSignature = JSON.stringify([
         data.currentQuestion,
         data.total,
-        data.keywordsByQuestion || data.keywords
+        data.keywordsByQuestion || data.keywords,
+        data.questions
       ]);
       renderAll();
     } catch (err) {
@@ -1038,6 +1319,23 @@
     $('btnRefresh').addEventListener('click', refreshAll);
     $('btnFullscreen').addEventListener('click', toggleFullscreen);
     $('btnReset').addEventListener('click', resetAll);
+
+    $('btnEditQuestions').addEventListener('click', openEditor);
+    $('qeClose').addEventListener('click', closeEditor);
+    $('qeCancel').addEventListener('click', closeEditor);
+    $('qeSave').addEventListener('click', saveEditor);
+    $('qeAdd').addEventListener('click', () => {
+      if (editState.draft.length >= EDIT_LIMITS.maxQuestions) return;
+      editState.draft.push(blankQuestion());
+      renderEditor();
+      const cards = $('qeList').querySelectorAll('.qe-card');
+      const last = cards[cards.length - 1];
+      if (last) {
+        if (last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+        const input = last.querySelector('.qe-input');
+        if (input) input.focus();
+      }
+    });
 
     $('viewToggle').addEventListener('click', (event) => {
       const btn = event.target.closest('.vt-btn');
@@ -1055,6 +1353,11 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      // 문항 편집 모달이 열려 있으면 슬라이드 단축키를 막고 Esc 로만 닫습니다.
+      if (!$('qeOverlay').hidden) {
+        if (event.key === 'Escape') closeEditor();
+        return;
+      }
       if (event.target && /input|textarea/i.test(event.target.tagName)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'ArrowRight') {

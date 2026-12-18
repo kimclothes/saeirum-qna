@@ -1,11 +1,8 @@
-/* 참여자 모바일 화면 — 화이트 · 블랙 · 딥 네이비 */
+/* 참여자 모바일 화면 — 화이트 배경 · 네이비 · 블랙 */
 body.join {
   min-height: 100dvh;
-  background:
-    radial-gradient(680px 460px at 92% -12%, rgba(70, 106, 168, 0.28), transparent 62%),
-    radial-gradient(560px 420px at -14% 104%, rgba(30, 56, 104, 0.4), transparent 62%),
-    linear-gradient(175deg, #0c1222 0%, #070b14 58%, #05080f 100%);
-  background-color: #070b14;
+  background: #ffffff;
+  background-color: #ffffff;
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
@@ -37,7 +34,7 @@ body.join {
 .join-top .brand-mark {
   font-size: 17px;
   font-weight: 900;
-  color: var(--ink);
+  color: var(--navy-900);
   letter-spacing: -0.02em;
 }
 
@@ -57,33 +54,38 @@ body.join {
   font-size: 11.5px;
   font-weight: 800;
   color: var(--ink-mute);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--surface);
   border: 1px solid var(--line);
   padding: 5px 9px;
   border-radius: 999px;
   white-space: nowrap;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--line-strong);
 }
 
 .live[data-state="live"] {
-  color: #86efac;
+  color: #15803d;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
 }
 
 .live[data-state="live"] .live-dot {
-  background: #4ade80;
-  box-shadow: 0 0 6px rgba(74, 222, 128, 0.85);
+  background: #16a34a;
+}
+
+.live[data-state="down"] {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: var(--danger-soft);
 }
 
 .live[data-state="down"] .live-dot {
-  background: #f87171;
+  background: #dc2626;
 }
 
 /* ------------------------------------------------------------- steps */
@@ -97,29 +99,27 @@ body.join {
   flex: 1;
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.13);
+  background: #e2e8f0;
   transition: background 0.25s ease;
 }
 
 .step.done {
-  background: rgba(255, 255, 255, 0.42);
+  background: #94a3b8;
 }
 
 .step.active {
-  background: #fff;
+  background: var(--navy-900);
 }
 
 /* ------------------------------------------------------------- panel */
 
 .panel {
   flex: 1 1 auto;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 22px;
   padding: 20px 18px 18px;
-  box-shadow: 0 22px 48px rgba(2, 5, 12, 0.42);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
 }
@@ -151,8 +151,8 @@ body.join {
   min-width: 38px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #fff;
-  color: var(--navy-900);
+  background: var(--navy-900);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.03em;
@@ -161,7 +161,7 @@ body.join {
 .qbadge .qlabel {
   font-size: 12.5px;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--accent);
 }
 
 .question {
@@ -178,7 +178,7 @@ body.join {
   font-size: 13.5px;
   line-height: 1.5;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--ink-mute);
 }
 
 /* ------------------------------------------------------------ answer */
@@ -197,28 +197,26 @@ body.join {
   resize: none;
   padding: 13px 14px;
   border-radius: 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid var(--line-strong);
+  background: #ffffff;
   font-size: 16px; /* iOS 자동 확대 방지 */
   line-height: 1.5;
   font-weight: 500;
   color: var(--ink);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-  caret-color: var(--accent-sky);
+  caret-color: var(--accent);
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: #7a889e;
   font-weight: 500;
 }
 
 .input:focus {
   outline: none;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.72);
-  box-shadow:
-    0 0 0 4px rgba(159, 201, 232, 0.16),
-    0 0 26px rgba(159, 201, 232, 0.22);
+  background: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.14);
 }
 
 .input-foot {
@@ -234,14 +232,14 @@ body.join {
   min-width: 0;
   font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--ink-mute);
   line-height: 1.4;
 }
 
 .counter {
   font-size: 12px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--ink-mute);
   font-variant-numeric: tabular-nums;
 }
 
@@ -250,7 +248,7 @@ body.join {
 }
 
 .counter.near strong {
-  color: #fdba74;
+  color: #b45309;
 }
 
 .counter.full strong {
@@ -261,8 +259,8 @@ body.join {
   width: 100%;
   padding: 15px 18px;
   border-radius: 14px;
-  background: #fff;
-  color: var(--navy-900);
+  background: var(--navy-900);
+  color: #ffffff;
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -270,7 +268,7 @@ body.join {
 }
 
 .submit:hover {
-  background: var(--accent);
+  background: var(--navy-700);
 }
 
 .submit:active {
@@ -278,8 +276,8 @@ body.join {
 }
 
 .submit:disabled {
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.38);
+  background: #e2e8f0;
+  color: #64748b;
   cursor: not-allowed;
 }
 
@@ -292,7 +290,7 @@ body.join {
   text-align: center;
   font-size: 12.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-mute);
 }
 
 .social strong {
@@ -322,7 +320,7 @@ body.join {
 }
 
 .check {
-  color: #4ade80;
+  color: #16a34a;
   margin-bottom: 6px;
 }
 
@@ -339,19 +337,19 @@ body.join {
   font-size: 14.5px;
   line-height: 1.6;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--ink-soft);
 }
 
 .done-answer {
   margin: 16px 0 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #ffffff;
+  border: 1px solid var(--line);
   font-size: 15px;
   line-height: 1.5;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
   max-width: 100%;
   word-break: break-word;
 }
@@ -360,17 +358,17 @@ body.join {
   margin-top: 20px;
   padding: 12px 22px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid var(--line-strong);
+  background: #ffffff;
   font-size: 14px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--navy-900);
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .again:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: var(--surface-2);
+  border-color: var(--navy-600);
 }
 
 .again:active {
@@ -381,7 +379,7 @@ body.join {
   margin: 16px 0 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--ink-mute);
 }
 
 /* ------------------------------------------------------------- foot */
@@ -390,7 +388,7 @@ body.join {
   text-align: center;
   font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--ink-mute);
 }
 
 .join-foot p {

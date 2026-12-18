@@ -4,7 +4,8 @@ const path = require('path');
 const express = require('express');
 const QRCode = require('qrcode');
 
-const { QUESTIONS, getQuestion, getQuestionByIndex, publicQuestions } = require('./lib/questions');
+const questionsStore = require('./lib/questions');
+const { QUESTIONS, getQuestion, getQuestionByIndex, publicQuestions } = questionsStore;
 const store = require('./lib/store');
 const { topKeywordsForQuestion, keywordRanking, keywordRankings, keywordsForAnswer } = require('./lib/keywords');
 const sse = require('./lib/sse');
@@ -119,6 +120,52 @@ app.get('/stats', (req, res) => {
 
 app.get('/api/questions', (req, res) => {
   res.json({ questions: publicQuestions() });
+});
+
+// 문항 수정·추가·삭제 (발표자 화면의 문항 편집 도구) → 저장 후 모든 화면에 실시간 반영
+app.put('/api/questions', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const stateBefore = store.getState();
+    const currentIdBefore = (QUESTIONS[stateBefore.currentQuestion] || QUESTIONS[0]).id;
+    const currentIndexBefore = stateBefore.currentQuestion;
+
+    // validate + replace (기존 문항 id 유지, 새 문항은 qN 새 id 발급)
+    const { removedIds } = questionsStore.replaceQuestions(body.questions);
+
+    // 삭제된 문항에 달린 응답은 함께 정리 (호환 깨짐 방지)
+    const removedResponses = store.removeResponsesForQuestionIds(removedIds);
+
+    // 현재 문항을 같은 id 로 유지하되, 삭제됐으면 같은 자리의 다음 문항으로
+    let current = QUESTIONS.findIndex((q) => q.id === currentIdBefore);
+    if (current < 0) {
+      current = Math.min(Math.max(0, currentIndexBefore), QUESTIONS.length - 1);
+    }
+
+    await store.setCurrentQuestion(current); // 응답 정리 + 현재 문항을 responses.json 에 저장
+    await questionsStore.persist(); // data/questions.json 에 저장
+
+    const payload = {
+      type: 'questions',
+      questions: publicQuestions(),
+      currentQuestion: current,
+      question: currentQuestion(),
+      ...snapshotCounts(),
+      ...keywordPayload()
+    };
+    broadcast(payload);
+    res.json({
+      ok: true,
+      questions: publicQuestions(),
+      currentQuestion: current,
+      question: currentQuestion(),
+      removedResponses,
+      ...snapshotCounts(),
+      ...keywordPayload()
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // 현재 상태(문항, 응답 전체, 집계, 키워드)
@@ -318,11 +365,12 @@ app.use((req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error('[server] 오류:', err.message);
-  if (res.headersSent) return res.end();
   const status = err.status || 500;
+  // 4xx 는 사용자 입력 오류이므로 서버 오류 로그로 남기지 않습니다.
+  if (status >= 500) console.error('[server] 오류:', err.message);
+  if (res.headersSent) return res.end();
   res.status(status).json({
-    error: 'server_error',
+    error: err.code || (status === 500 ? 'server_error' : 'bad_request'),
     message: status === 500 ? '서버에서 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.' : err.message
   });
 });
